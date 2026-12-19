@@ -27,19 +27,29 @@ Design decisions and their trade-offs are recorded in [docs/02_engineering.md](d
 
 ```
 shop-chatbot/
-├── app.py                  FastAPI app: /chat endpoint and tool-use loop
-├── static/index.html       Chat widget served at /
+├── .github/workflows/ci.yml  CI workflow (ruff, black, pytest)
+├── app.py                    FastAPI app: /chat endpoint and tool-use loop
+├── static/index.html         Chat widget served at /
 ├── data/
-│   ├── faq.md              Sample help content (retrieval source)
-│   └── orders.json         Sample orders keyed by customer ID
+│   ├── faq.md                Sample help content (retrieval source)
+│   └── orders.json           Sample orders keyed by customer ID
 ├── eval/
-│   ├── benchmark.json      Test cases
-│   └── run_eval.py         Benchmark runner
+│   ├── benchmark.json        Test cases
+│   └── run_eval.py           Benchmark runner
+├── tests/
+│   ├── __init__.py
+│   └── test_smoke.py         Repository smoke tests
 ├── docs/
-│   ├── 01_product.md       PRD, user stories, scope and risks
-│   └── 02_engineering.md   ADRs, architecture, data model, API, runbooks, security
+│   ├── 01_product.md         PRD, user stories, scope and risks
+│   ├── 02_engineering.md     ADRs, architecture, data model, API, runbooks, security
+│   ├── 03_project_pack.md    Implementation plan, diagrams, stack, frontend brief
+│   ├── diagrams/             Architecture and ER diagrams
+│   └── phases/               Phase prompts and plan
+├── pyproject.toml            Ruff and Black configuration
 ├── requirements.txt
+├── requirements-dev.txt
 ├── .env.example
+├── .gitignore
 ├── CONTRIBUTING.md
 └── README.md
 ```

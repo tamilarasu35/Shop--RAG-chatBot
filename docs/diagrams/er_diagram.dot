@@ -1,0 +1,86 @@
+digraph ER {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=16, label="ShopDemo: Entity-Relationship Diagram (target schema, PostgreSQL + pgvector)", labelloc=t, pad=0.4, nodesep=0.5, ranksep=1.1, splines=true];
+  node  [shape=plaintext, fontname="Helvetica", fontsize=11];
+  edge  [fontname="Helvetica", fontsize=10, color="#1f5a3d", arrowhead=crow, arrowtail=none, dir=both];
+
+  customers [label=<
+  <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#e8f3ec">
+   <TR><TD BGCOLOR="#1f7a4d"><FONT COLOR="white"><B>customers</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK</B> id</TD></TR>
+   <TR><TD ALIGN="LEFT">external_ref  <I>(unique)</I></TD></TR>
+   <TR><TD ALIGN="LEFT">created_at</TD></TR>
+  </TABLE>>];
+
+  orders [label=<
+  <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#e8f3ec">
+   <TR><TD BGCOLOR="#1f7a4d"><FONT COLOR="white"><B>orders</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK</B> id  <I>(SD-#####)</I></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>FK</B> customer_id</TD></TR>
+   <TR><TD ALIGN="LEFT">placed_on  <I>(date)</I></TD></TR>
+   <TR><TD ALIGN="LEFT">status</TD></TR>
+   <TR><TD ALIGN="LEFT">total_minor  <I>(int)</I></TD></TR>
+   <TR><TD ALIGN="LEFT">currency</TD></TR>
+  </TABLE>>];
+
+  order_items [label=<
+  <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#e8f3ec">
+   <TR><TD BGCOLOR="#1f7a4d"><FONT COLOR="white"><B>order_items</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK</B> id</TD></TR>
+   <TR><TD ALIGN="LEFT"><B>FK</B> order_id</TD></TR>
+   <TR><TD ALIGN="LEFT">description</TD></TR>
+   <TR><TD ALIGN="LEFT">quantity</TD></TR>
+   <TR><TD ALIGN="LEFT">unit_price_minor</TD></TR>
+  </TABLE>>];
+
+  refund_requests [label=<
+  <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#fff4e0">
+   <TR><TD BGCOLOR="#b06a00"><FONT COLOR="white"><B>refund_requests</B> <I>(Phase 2)</I></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK</B> id</TD></TR>
+   <TR><TD ALIGN="LEFT"><B>FK</B> order_id</TD></TR>
+   <TR><TD ALIGN="LEFT"><B>FK</B> customer_id</TD></TR>
+   <TR><TD ALIGN="LEFT">status</TD></TR>
+   <TR><TD ALIGN="LEFT">requested_at</TD></TR>
+   <TR><TD ALIGN="LEFT">confirmed_at</TD></TR>
+   <TR><TD ALIGN="LEFT">approved_by</TD></TR>
+  </TABLE>>];
+
+  tool_audit_log [label=<
+  <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#e8f3ec">
+   <TR><TD BGCOLOR="#1f7a4d"><FONT COLOR="white"><B>tool_audit_log</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK</B> id</TD></TR>
+   <TR><TD ALIGN="LEFT"><B>FK</B> customer_id</TD></TR>
+   <TR><TD ALIGN="LEFT">conversation_id</TD></TR>
+   <TR><TD ALIGN="LEFT">tool_name</TD></TR>
+   <TR><TD ALIGN="LEFT">input_json</TD></TR>
+   <TR><TD ALIGN="LEFT">result_count</TD></TR>
+   <TR><TD ALIGN="LEFT">created_at</TD></TR>
+  </TABLE>>];
+
+  content_documents [label=<
+  <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#eef2fb">
+   <TR><TD BGCOLOR="#2d4f8a"><FONT COLOR="white"><B>content_documents</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK</B> id</TD></TR>
+   <TR><TD ALIGN="LEFT">source_url  <I>(unique)</I></TD></TR>
+   <TR><TD ALIGN="LEFT">title</TD></TR>
+   <TR><TD ALIGN="LEFT">updated_at</TD></TR>
+   <TR><TD ALIGN="LEFT">audience  <I>(public / seller / user_generated)</I></TD></TR>
+  </TABLE>>];
+
+  content_chunks [label=<
+  <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#eef2fb">
+   <TR><TD BGCOLOR="#2d4f8a"><FONT COLOR="white"><B>content_chunks</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK</B> id</TD></TR>
+   <TR><TD ALIGN="LEFT"><B>FK</B> document_id</TD></TR>
+   <TR><TD ALIGN="LEFT">text</TD></TR>
+   <TR><TD ALIGN="LEFT">embedding  <I>(vector, HNSW index)</I></TD></TR>
+   <TR><TD ALIGN="LEFT">trust_level</TD></TR>
+   <TR><TD ALIGN="LEFT">lang</TD></TR>
+  </TABLE>>];
+
+  customers -> orders [label=" 1 : N"];
+  customers -> refund_requests [label=" 1 : N"];
+  customers -> tool_audit_log [label=" 1 : N"];
+  orders -> order_items [label=" 1 : N"];
+  orders -> refund_requests [label=" 1 : N"];
+  content_documents -> content_chunks [label=" 1 : N"];
+}
