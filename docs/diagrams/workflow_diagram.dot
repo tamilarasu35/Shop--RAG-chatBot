@@ -1,0 +1,43 @@
+digraph Flow {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=18, label="ShopDemo: Chat Request Workflow\n(target design; prototype returns tools_used instead of writing audit rows)", labelloc=t, pad=0.3, nodesep=0.4, ranksep=0.38, newrank=true];
+  node  [fontname="Helvetica", fontsize=13, style="rounded,filled", fillcolor="#e8f3ec", color="#1f7a4d", shape=box, margin="0.2,0.1"];
+  edge  [fontname="Helvetica", fontsize=12, color="#1f5a3d"];
+
+  start  [label="Customer types a message\n(chat widget)", shape=oval, fillcolor="#1f7a4d", fontcolor=white];
+  send   [label="Widget sends POST /chat\nmessage + last 10 turns + identity"];
+  auth   [label="Resolve customer_id\n(session or JWT in production)?", shape=diamond, fillcolor="#fff4e0", color="#b06a00", margin="0.02,0.02"];
+  reject [label="401 unauthenticated\n(no tool runs)", fillcolor="#fde8e8", color="#aa3333"];
+  build  [label="Build system prompt\n(scope rules + today's date)"];
+  llm    [label="Call LLM with tool definitions\n(claude-haiku-5-5)"];
+  stop   [label="Model stop reason?", shape=diamond, fillcolor="#fff4e0", color="#b06a00", margin="0.02,0.02"];
+  final  [label="Return reply + tools_used", fillcolor="#1f7a4d", fontcolor=white];
+  end_node [label="Widget shows reply", shape=oval, fillcolor="#1f7a4d", fontcolor=white];
+
+  kind   [label="Which tool was requested?", shape=diamond, fillcolor="#fff4e0", color="#b06a00", margin="0.02,0.02"];
+  search [label="search_site_content(query)\nTF-IDF over help content\ntop 3 chunks above threshold"];
+  orders [label="get_my_orders(since, until)\ncustomer_id injected by SERVER\n(any customer_id from model is ignored)"];
+  refund [label="Planned (Phase 2): request_refund\nasks customer to confirm\nno change until confirmed", fillcolor="#f2f2f2", color="#999999", style="rounded,dashed,filled"];
+  audit  [label="Write tool_audit_log row\n(customer_id, tool, input, count)"];
+  result [label="Append tool result to conversation"];
+  limit  [label="Loop count below 5?", shape=diamond, fillcolor="#fff4e0", color="#b06a00", margin="0.02,0.02"];
+  fallback [label="Fallback reply:\n'Sorry, I couldn't finish that.'", fillcolor="#fde8e8", color="#aa3333"];
+
+  start -> send -> auth;
+  auth -> reject [label=" no"];
+  auth -> build [label=" yes"];
+  build -> llm -> stop;
+  stop -> final [label=" end_turn"];
+  stop -> kind [label=" tool_use"];
+  kind -> search;
+  kind -> orders;
+  kind -> refund [style=dashed];
+  search -> result;
+  orders -> audit -> result;
+  refund -> result [style=dashed];
+  result -> limit;
+  limit -> llm [label=" yes, call again"];
+  limit -> fallback [label=" no"];
+  final -> end_node;
+  fallback -> end_node;
+  {rank=same; search; orders; refund;}
+}
