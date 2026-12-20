@@ -2,6 +2,7 @@
   "user_123": [
     {
       "id": "SD-88421",
+      "customer_id": "user_123",
       "placed_on": "2026-12-14",
       "status": "Out for delivery",
       "items": ["Cotton kurta, blue, M"],
@@ -9,6 +10,7 @@
     },
     {
       "id": "SD-88107",
+      "customer_id": "user_123",
       "placed_on": "2026-12-09",
       "status": "Delivered on 2026-12-12",
       "items": ["Running shoes, size 9"],
@@ -16,6 +18,7 @@
     },
     {
       "id": "SD-87650",
+      "customer_id": "user_123",
       "placed_on": "2026-11-28",
       "status": "Delivered on 2026-12-02",
       "items": ["Denim jacket, L", "Socks (pack of 3)"],
@@ -25,6 +28,7 @@
   "user_456": [
     {
       "id": "SD-88502",
+      "customer_id": "user_456",
       "placed_on": "2026-12-15",
       "status": "Packed",
       "items": ["Wallet, brown"],
