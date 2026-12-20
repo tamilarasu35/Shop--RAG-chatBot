@@ -2,7 +2,7 @@ import logging
 import time
 import uuid
 
-from fastapi import FastAPI, Header, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import llm
 from app.config import BASE_DIR
 from app.errors import AppError, ErrorCode
+from app.identity import get_current_user_id
 from app.schemas import ChatRequest, ChatResponse
 
 logger = logging.getLogger("shopdemo.api")
@@ -59,7 +60,7 @@ def health() -> dict[str, str]:
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(body: ChatRequest, x_user_id: str = Header(...)) -> ChatResponse:
+def chat(body: ChatRequest, user_id: str = Depends(get_current_user_id)) -> ChatResponse:
     request_id = uuid.uuid4().hex[:8]
     start = time.perf_counter()
     status_code = 200
@@ -75,7 +76,7 @@ def chat(body: ChatRequest, x_user_id: str = Header(...)) -> ChatResponse:
             )
 
         history = [{"role": item.role, "content": item.content} for item in body.history]
-        reply, tools_used = llm.run_chat(body.message, history, x_user_id)
+        reply, tools_used = llm.run_chat(body.message, history, user_id)
         tool_names = [t["name"] for t in tools_used]
         tool_result_count = len(tools_used)
         return ChatResponse(reply=reply, tools_used=tools_used)
