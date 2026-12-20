@@ -2,28 +2,72 @@ import logging
 import time
 import uuid
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app import llm
+from app import config, llm
 from app.config import BASE_DIR
 from app.errors import AppError, ErrorCode
 from app.identity import get_current_user_id
+from app.logging_utils import configure_logging_redaction
+from app.ratelimit import rate_limiter
 from app.schemas import ChatRequest, ChatResponse
 
+configure_logging_redaction()
 logger = logging.getLogger("shopdemo.api")
+
+# 'unsafe-inline' is temporary for the single-file widget; Phase 5 removes it.
+_HTML_CSP = (
+    "default-src 'self'; "
+    "img-src 'self' data:; "
+    "style-src 'self' 'unsafe-inline'; "
+    "script-src 'self' 'unsafe-inline'; "
+    "connect-src 'self'; "
+    "frame-ancestors 'none'"
+)
 
 app = FastAPI(title="ShopDemo Support Assistant")
 
 
+@app.middleware("http")
+async def security_and_cors_middleware(request: Request, call_next) -> Response:
+    origin = request.headers.get("origin")
+    allowed_origin = (
+        origin if origin and origin != "*" and origin in config.CORS_ALLOWED_ORIGINS else None
+    )
+
+    if request.method == "OPTIONS" and allowed_origin:
+        response = Response(status_code=204)
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-User-Id"
+    else:
+        response = await call_next(request)
+
+    if allowed_origin:
+        response.headers["Access-Control-Allow-Origin"] = allowed_origin
+        response.headers["Vary"] = "Origin"
+        if config.CORS_ALLOW_CREDENTIALS:
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["X-Frame-Options"] = "DENY"
+    if response.headers.get("content-type", "").startswith("text/html"):
+        response.headers["Content-Security-Policy"] = _HTML_CSP
+
+    return response
+
+
 @app.exception_handler(AppError)
 async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
+    content = {"error": exc.code, "detail": exc.detail, **exc.extra}
     return JSONResponse(
         status_code=exc.status_code,
-        content={"error": exc.code, "detail": exc.detail},
+        content=content,
+        headers=exc.headers,
     )
 
 
@@ -38,7 +82,7 @@ async def validation_error_handler(_request: Request, _exc: RequestValidationErr
 @app.exception_handler(StarletteHTTPException)
 async def http_error_handler(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
     code = ErrorCode.NOT_FOUND if exc.status_code == 404 else ErrorCode.INVALID_REQUEST
-    detail = "Not found." if exc.status_code == 404 else str(exc.detail)
+    detail = "Not found." if exc.status_code == 404 else "Request error."
     return JSONResponse(
         status_code=exc.status_code,
         content={"error": code, "detail": detail},
@@ -60,7 +104,11 @@ def health() -> dict[str, str]:
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(body: ChatRequest, user_id: str = Depends(get_current_user_id)) -> ChatResponse:
+def chat(
+    request: Request,
+    body: ChatRequest,
+    user_id: str = Depends(get_current_user_id),
+) -> ChatResponse:
     request_id = uuid.uuid4().hex[:8]
     start = time.perf_counter()
     status_code = 200
@@ -68,6 +116,9 @@ def chat(body: ChatRequest, user_id: str = Depends(get_current_user_id)) -> Chat
     tool_result_count = 0
 
     try:
+        client_ip = request.client.host if request.client else "unknown"
+        rate_limiter.check_and_record(user_id, client_ip)
+
         if len(body.message) > 2000:
             raise AppError(
                 413,
