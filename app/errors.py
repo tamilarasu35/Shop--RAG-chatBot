@@ -16,3 +16,7 @@ class AppError(Exception):
         self.code = code
         self.detail = detail
         super().__init__(detail)
+
+
+class ToolInputError(Exception):
+    """Raised when tool arguments from the model are invalid; returned to the model."""
