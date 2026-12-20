@@ -1,12 +1,16 @@
 import json
+import logging
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from app.config import BASE_DIR
+from app.errors import ToolInputError
+from app.orders import list_orders
 
-# Phase 1: prototype retrieval and order lookup live here as stubs until
-# Phases 2 (orders.py) and 3 (retrieval.py) extract them into dedicated modules.
+logger = logging.getLogger("shopdemo.tools")
+
+# Phase 2: retrieval stays here until Phase 3 (retrieval.py) extracts it.
 _CHUNKS = [
     p.strip()
     for p in (BASE_DIR / "data" / "faq.md").read_text(encoding="utf-8").split("\n## ")
@@ -14,8 +18,6 @@ _CHUNKS = [
 ]
 _vectorizer = TfidfVectorizer(stop_words="english")
 _CHUNK_VECS = _vectorizer.fit_transform(_CHUNKS)
-
-_ORDERS = json.loads((BASE_DIR / "data" / "orders.json").read_text(encoding="utf-8"))
 
 TOOLS = [
     {
@@ -50,24 +52,23 @@ TOOLS = [
 def search_site_content(query: str, k: int = 3) -> str:
     sims = cosine_similarity(_vectorizer.transform([query]), _CHUNK_VECS)[0]
     top = sims.argsort()[::-1][:k]
-    hits = [_CHUNKS[i] for i in top if sims[i] > 0.05]
+    hits = [CHUNKS_ITEM for CHUNKS_ITEM in (_CHUNKS[i] for i in top if sims[i] > 0.05)]
     return "\n\n".join(hits) or "No relevant content found."
 
 
-def get_my_orders(user_id: str, since: str | None = None, until: str | None = None) -> list:
-    result = []
-    for order in _ORDERS.get(user_id, []):
-        if since and order["placed_on"] < since:
-            continue
-        if until and order["placed_on"] > until:
-            continue
-        result.append(order)
-    return result
-
-
-def run_tool(name: str, args: dict, user_id: str) -> str:
+def run_tool(name: str, args: dict, customer_id: str) -> str:
     if name == "search_site_content":
         return search_site_content(args["query"])
     if name == "get_my_orders":
-        return json.dumps(get_my_orders(user_id, args.get("since"), args.get("until")))
+        if "customer_id" in args or "user_id" in args:
+            logger.warning("Ignored model-supplied identity field in get_my_orders")
+        try:
+            orders = list_orders(
+                customer_id=customer_id,
+                since=args.get("since"),
+                until=args.get("until"),
+            )
+        except ToolInputError as exc:
+            return f"Tool error: {exc}"
+        return json.dumps(orders)
     return "Unknown tool."
