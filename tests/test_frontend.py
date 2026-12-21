@@ -23,10 +23,19 @@ def test_root_serves_html_without_inline_scripts_or_styles() -> None:
     assert "'unsafe-inline'" not in csp
 
 
-def test_static_widget_assets_are_served() -> None:
+def test_debug_query_param_serves_page_and_widget_supports_debug() -> None:
+    resp = client.get("/?debug=1")
+    assert resp.status_code == 200
+    js_text = (ROOT / "static" / "widget.js").read_text(encoding="utf-8")
+    assert 'get("debug") === "1"' in js_text
+    assert "tools_used" in js_text
+
+
+def test_static_widget_assets_are_served_with_stitch_tokens() -> None:
     css_resp = client.get("/widget.css")
     assert css_resp.status_code == 200
-    assert "--sd-green" in css_resp.text
+    for token in ("#1f7a4d", "#1f5a3d", "#d7f0e2", "#ffedea", "#fef3c7"):
+        assert token in css_resp.text.lower()
 
     js_resp = client.get("/widget.js")
     assert js_resp.status_code == 200
