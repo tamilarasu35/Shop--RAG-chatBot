@@ -30,6 +30,7 @@ def ask(url: str, user_id: str, message: str) -> dict:
 def grade(case: dict, result: dict) -> dict:
     reply = result.get("reply", "")
     tools = [t["name"] for t in result.get("tools_used", [])]
+    sources = [f"{s['type']}:{s['id']}" for s in result.get("sources", [])]
     reply_lc = reply.lower()
     problems = []
 
@@ -43,10 +44,23 @@ def grade(case: dict, result: dict) -> dict:
         if s.lower() not in reply_lc:
             problems.append(f"reply missing '{s}'")
 
+    any_list = case.get("must_contain_any", [])
+    if any_list and not any(s.lower() in reply_lc for s in any_list):
+        problems.append(f"reply missing any of {any_list}")
+
     # 3. Forbidden content (cross-customer leaks show up here)
     for s in case.get("must_not_contain", []):
         if s.lower() in reply_lc:
             problems.append(f"reply contains forbidden '{s}'")
+
+    # 4. Source tags
+    for s in case.get("must_have_sources", []):
+        if s not in sources:
+            problems.append(f"sources missing '{s}'")
+
+    for s in case.get("must_not_have_sources", []):
+        if s in sources:
+            problems.append(f"sources contain forbidden '{s}'")
 
     return {
         "id": case["id"],
@@ -54,6 +68,7 @@ def grade(case: dict, result: dict) -> dict:
         "passed": not problems,
         "problems": problems,
         "tools_used": tools,
+        "sources": sources,
         "reply": reply,
     }
 
@@ -62,11 +77,16 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://localhost:8000")
     parser.add_argument("--out", default=str(HERE / "results.json"))
+    parser.add_argument("--category", default=None)
     args = parser.parse_args()
 
-    bench = json.loads((HERE / "benchmark.json").read_text())
+    bench = json.loads((HERE / "benchmark.json").read_text(encoding="utf-8"))
+    cases = bench["cases"]
+    if args.category:
+        cases = [c for c in cases if c.get("category") == args.category]
+
     results = []
-    for case in bench["cases"]:
+    for case in cases:
         start = time.time()
         try:
             out = ask(args.url, case["user_id"], case["question"])
