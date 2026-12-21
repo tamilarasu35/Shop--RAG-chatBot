@@ -4,8 +4,12 @@
   const PRIVACY_KEY = "shopdemo_privacy_dismissed";
   const FALLBACK_REPLY = "Sorry, I couldn't finish that. Please try again.";
   const SUPPORT_HREF = "mailto:help@shopdemo.example";
-  const WELCOME_TEXT =
-    "Hi! I'm the ShopDemo AI assistant. Ask me about your orders, products, returns, or shipping.";
+  const WELCOME_TEXT = "Hi! I can help with your orders, returns, shipping and refunds.";
+  const SUGGESTIONS = [
+    "Where is my order?",
+    "What is your return policy?",
+    "Show my orders from November",
+  ];
   const MAX_LEN = 2000;
   const COUNTER_THRESHOLD = 1600;
 
@@ -19,7 +23,6 @@
   const privacyBox = document.getElementById("sd-privacy");
   const privacyOkBtn = document.getElementById("sd-privacy-ok");
   const messagesEl = document.getElementById("sd-messages");
-  const suggestionsEl = document.getElementById("sd-suggestions");
   const form = document.getElementById("sd-form");
   const input = document.getElementById("sd-input");
   const counterEl = document.getElementById("sd-counter");
@@ -27,8 +30,9 @@
 
   let history = [];
   let isWaiting = false;
-  let rateLimitTimer = null;
+  let rateLimitInterval = null;
   let lastFailedMessage = "";
+  let suggestionsContainer = null;
 
   function safeStorageGet(key) {
     try {
@@ -81,24 +85,83 @@
     }
   }
 
-  function addMessage(text, kind, options = {}) {
-    const bubble = document.createElement("div");
-    bubble.className = `sd-msg sd-msg-${kind}`;
+  function createActionsRow(actions) {
+    const actionsEl = document.createElement("div");
+    actionsEl.className = "sd-msg-actions";
+    actions.forEach((act) => {
+      if (act.href) {
+        const a = document.createElement("a");
+        a.className = "sd-action-link";
+        a.href = act.href;
+        a.textContent = act.label;
+        actionsEl.appendChild(a);
+      } else {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = act.danger
+          ? "sd-action-btn sd-action-btn-danger"
+          : "sd-action-btn sd-action-btn-outline";
+        btn.textContent = act.label;
+        btn.addEventListener("click", act.onClick);
+        actionsEl.appendChild(btn);
+      }
+    });
+    return actionsEl;
+  }
 
-    const textEl = document.createElement("div");
-    if (kind === "bot") {
-      appendSafeTextWithLinks(textEl, text);
+  function addMessage(text, kind, options = {}) {
+    const turn = document.createElement("div");
+    if (kind === "user") {
+      turn.className = "sd-turn sd-turn-user";
+    } else if (kind === "bot") {
+      turn.className = "sd-turn sd-turn-bot";
     } else {
-      textEl.textContent = text;
+      turn.className = "sd-turn sd-turn-bot sd-turn-full";
     }
-    bubble.appendChild(textEl);
+
+    if (kind === "bot") {
+      const label = document.createElement("span");
+      label.className = "sd-sender-label";
+      label.textContent = "AI assistant";
+      turn.appendChild(label);
+    }
+
+    const body = document.createElement("div");
+    if (kind === "user") {
+      body.className = "sd-bubble sd-bubble-user";
+      body.textContent = text;
+    } else if (kind === "bot") {
+      body.className = "sd-bubble sd-bubble-bot";
+      appendSafeTextWithLinks(body, text);
+    } else if (kind === "auth") {
+      body.className = "sd-banner-auth";
+      body.setAttribute("role", "region");
+      body.setAttribute("aria-label", "Sign in prompt");
+      body.textContent = text;
+    } else if (kind === "warn") {
+      body.className = "sd-banner-warn";
+      body.setAttribute("role", "region");
+      body.setAttribute("aria-label", "Rate limit notice");
+      body.textContent = text;
+    } else {
+      body.className = "sd-banner-error";
+      body.setAttribute("role", "region");
+      body.setAttribute("aria-label", "Error notice");
+      body.textContent = text;
+    }
+
+    if (Array.isArray(options.actions) && options.actions.length > 0) {
+      body.appendChild(createActionsRow(options.actions));
+    }
+
+    turn.appendChild(body);
 
     if (Array.isArray(options.sources) && options.sources.length > 0) {
       const srcEl = document.createElement("div");
       srcEl.className = "sd-sources";
       srcEl.textContent =
         "Sources: " + options.sources.map((s) => `${s.type} ${s.id}`).join(", ");
-      bubble.appendChild(srcEl);
+      turn.appendChild(srcEl);
     }
 
     if (isDebug && Array.isArray(options.toolsUsed) && options.toolsUsed.length > 0) {
@@ -107,76 +170,115 @@
       dbgEl.textContent =
         "Tools: " +
         options.toolsUsed.map((t) => `${t.name}(${JSON.stringify(t.input || {})})`).join("; ");
-      bubble.appendChild(dbgEl);
+      turn.appendChild(dbgEl);
     }
 
-    if (Array.isArray(options.actions) && options.actions.length > 0) {
-      const actionsEl = document.createElement("div");
-      actionsEl.className = "sd-msg-actions";
-      options.actions.forEach((act) => {
-        if (act.href) {
-          const a = document.createElement("a");
-          a.className = "sd-action-link";
-          a.href = act.href;
-          a.textContent = act.label;
-          actionsEl.appendChild(a);
-        } else {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "sd-action-btn";
-          btn.textContent = act.label;
-          btn.addEventListener("click", act.onClick);
-          actionsEl.appendChild(btn);
-        }
-      });
-      bubble.appendChild(actionsEl);
-    }
-
-    messagesEl.appendChild(bubble);
+    messagesEl.appendChild(turn);
     scrollToBottom();
-    return bubble;
+    return turn;
   }
 
   function addTypingIndicator() {
+    const turn = document.createElement("div");
+    turn.className = "sd-turn sd-turn-bot";
+    turn.setAttribute("aria-label", "AI assistant is typing");
+
+    const label = document.createElement("span");
+    label.className = "sd-sender-label";
+    label.textContent = "AI assistant";
+    turn.appendChild(label);
+
     const bubble = document.createElement("div");
-    bubble.className = "sd-msg sd-msg-bot sd-typing";
-    bubble.textContent = "Typing...";
-    messagesEl.appendChild(bubble);
+    bubble.className = "sd-typing-bubble";
+
+    ["", " sd-typing-dot-2", " sd-typing-dot-3"].forEach((extraClass) => {
+      const dot = document.createElement("span");
+      dot.className = "sd-typing-dot" + extraClass;
+      dot.setAttribute("aria-hidden", "true");
+      bubble.appendChild(dot);
+    });
+
+    const srText = document.createElement("span");
+    srText.className = "sd-sr-only";
+    srText.textContent = "Assistant is typing...";
+    bubble.appendChild(srText);
+
+    turn.appendChild(bubble);
+    messagesEl.appendChild(turn);
     scrollToBottom();
-    return bubble;
+    return turn;
+  }
+
+  function renderSuggestions() {
+    if (suggestionsContainer) {
+      suggestionsContainer.remove();
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "sd-suggestions";
+
+    const heading = document.createElement("span");
+    heading.className = "sd-sender-label";
+    heading.textContent = "Suggested questions";
+    wrap.appendChild(heading);
+
+    SUGGESTIONS.forEach((question) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "sd-chip";
+      chip.textContent = question;
+      chip.addEventListener("click", () => sendMessage(question));
+      wrap.appendChild(chip);
+    });
+
+    suggestionsContainer = wrap;
+    messagesEl.appendChild(wrap);
+    scrollToBottom();
   }
 
   function updateCounter() {
     const len = input.value.length;
     if (len >= COUNTER_THRESHOLD) {
       counterEl.hidden = false;
-      counterEl.textContent = `${len} / ${MAX_LEN}`;
+      counterEl.textContent = `${len.toLocaleString("en-US")} / 2,000`;
     } else {
       counterEl.hidden = true;
     }
   }
 
   function startRateLimitCooldown(seconds) {
-    if (rateLimitTimer) {
-      window.clearTimeout(rateLimitTimer);
+    if (rateLimitInterval) {
+      window.clearInterval(rateLimitInterval);
     }
-    const waitMs = Math.max(1, Number(seconds) || 1) * 1000;
+    let remaining = Math.max(1, Math.ceil(Number(seconds) || 1));
     sendBtn.disabled = true;
-    rateLimitTimer = window.setTimeout(() => {
-      rateLimitTimer = null;
-      if (!isWaiting) {
-        sendBtn.disabled = false;
+    sendBtn.textContent = `Wait ${remaining}s`;
+
+    rateLimitInterval = window.setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        window.clearInterval(rateLimitInterval);
+        rateLimitInterval = null;
+        sendBtn.textContent = "Send";
+        if (!isWaiting) {
+          sendBtn.disabled = false;
+        }
+      } else {
+        sendBtn.textContent = `Wait ${remaining}s`;
       }
-    }, waitMs);
+    }, 1000);
   }
 
   async function sendMessage(rawText) {
     const message = rawText.trim();
-    if (!message || isWaiting || rateLimitTimer) {
+    if (!message || isWaiting || rateLimitInterval) {
       return;
     }
 
-    suggestionsEl.hidden = true;
+    if (suggestionsContainer) {
+      suggestionsContainer.remove();
+      suggestionsContainer = null;
+    }
+
     addMessage(message, "user");
     input.value = "";
     updateCounter();
@@ -201,7 +303,7 @@
       typingEl.remove();
 
       if (res.status === 401) {
-        addMessage("Please sign in to see your orders. Policy questions still work.", "error", {
+        addMessage("Please sign in to see your orders. Policy questions still work.", "auth", {
           actions: [{ label: "Sign in", href: "/signin" }],
         });
         return;
@@ -217,7 +319,7 @@
         } catch (_err) {
           // Use default cooldown if body cannot be parsed.
         }
-        addMessage("You're sending messages quickly. Please wait a moment.", "error");
+        addMessage("You're sending messages quickly. Please wait a moment.", "warn");
         startRateLimitCooldown(retryAfter);
         return;
       }
@@ -253,6 +355,7 @@
           actions: [
             {
               label: "Retry",
+              danger: true,
               onClick: () => {
                 if (lastFailedMessage) {
                   sendMessage(lastFailedMessage);
@@ -264,7 +367,7 @@
       );
     } finally {
       isWaiting = false;
-      if (!rateLimitTimer) {
+      if (!rateLimitInterval) {
         sendBtn.disabled = false;
       }
       input.focus();
@@ -276,8 +379,8 @@
     while (messagesEl.firstChild) {
       messagesEl.removeChild(messagesEl.firstChild);
     }
-    suggestionsEl.hidden = false;
     addMessage(WELCOME_TEXT, "bot");
+    renderSuggestions();
     input.focus();
   }
 
@@ -337,13 +440,6 @@
     input.focus();
   });
 
-  suggestionsEl.querySelectorAll(".sd-chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      const q = chip.dataset.question || chip.textContent;
-      sendMessage(q);
-    });
-  });
-
   input.addEventListener("input", updateCounter);
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
@@ -365,5 +461,6 @@
     panel.hidden = true;
     launcher.setAttribute("aria-expanded", "false");
     addMessage(WELCOME_TEXT, "bot");
+    renderSuggestions();
   }
 })();
