@@ -44,6 +44,12 @@ class ToolUsage(BaseModel):
     input: dict[str, Any]
 
 
+class SourceRef(BaseModel):
+    type: Literal["order", "product", "policy", "review"]
+    id: str
+
+
 class ChatResponse(BaseModel):
     reply: str
     tools_used: list[ToolUsage]
+    sources: list[SourceRef] = Field(default_factory=list)

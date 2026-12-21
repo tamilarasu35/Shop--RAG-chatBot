@@ -127,10 +127,10 @@ def chat(
             )
 
         history = [{"role": item.role, "content": item.content} for item in body.history]
-        reply, tools_used = llm.run_chat(body.message, history, user_id)
+        reply, tools_used, sources = llm.run_chat(body.message, history, user_id)
         tool_names = [t["name"] for t in tools_used]
         tool_result_count = len(tools_used)
-        return ChatResponse(reply=reply, tools_used=tools_used)
+        return ChatResponse(reply=reply, tools_used=tools_used, sources=sources)
     except AppError as exc:
         status_code = exc.status_code
         raise

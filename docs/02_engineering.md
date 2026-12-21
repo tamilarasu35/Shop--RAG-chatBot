@@ -238,9 +238,14 @@ Sends one user message and returns the assistant's reply and the tool calls used
   "reply": "Your order SD-88421 from Monday, 14 December, is out for delivery.",
   "tools_used": [
     {"name": "get_my_orders", "input": {"since": "2026-12-14", "until": "2026-12-14"}}
+  ],
+  "sources": [
+    {"type": "order", "id": "SD-88421"}
   ]
 }
 ```
+
+The `sources` array is always present in `POST /chat` responses (empty `[]` when no tool was used), with `type` in `order | product | policy | review` and `id` set to the matching record ID.
 
 **Error responses** (planned; the prototype currently returns FastAPI defaults for most of these)
 
@@ -377,6 +382,14 @@ Rotate immediately if a key is found in a commit, log, screenshot, or shared cha
 # 9. Changelog and release notes
 
 Format follows Keep a Changelog. Dates are project dates.
+
+## [0.3.0] Unreleased (Phase 4A)
+
+### Added
+- `data/products.json` and `app/products.py` with startup validation and `search_products` tool.
+- Structured order items (`product_id`, `size`, `quantity`, `url`) and `shipment` blocks in `data/orders.json` and `app/orders.py`.
+- `sources` field in `POST /chat` responses (`{"type": "order"|"product"|"policy"|"review", "id": "..."}`) and `Sources:` line in `static/index.html`.
+- `docs/demo/DEMO_STORY.md` and `demo_story` / `products` benchmark cases in `eval/benchmark.json`.
 
 ## [0.2.0] Unreleased (prototype)
 
