@@ -19,12 +19,11 @@ from app.schemas import ChatRequest, ChatResponse
 configure_logging_redaction()
 logger = logging.getLogger("shopdemo.api")
 
-# 'unsafe-inline' is temporary for the single-file widget; Phase 5 removes it.
 _HTML_CSP = (
     "default-src 'self'; "
     "img-src 'self' data:; "
-    "style-src 'self' 'unsafe-inline'; "
-    "script-src 'self' 'unsafe-inline'; "
+    "style-src 'self'; "
+    "script-src 'self'; "
     "connect-src 'self'; "
     "frame-ancestors 'none'"
 )
