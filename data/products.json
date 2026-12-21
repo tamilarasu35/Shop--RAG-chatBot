@@ -1,0 +1,85 @@
+{
+  "note": "Synthetic demo product catalog for testing only. Not real inventory or pricing.",
+  "products": [
+    {
+      "id": "P-1001",
+      "name": "Cotton kurta, blue",
+      "category": "kurta",
+      "description": "Breathable handloom-style cotton kurta in indigo blue for everyday wear.",
+      "price_inr": 1299,
+      "sizes": ["S", "M", "L", "XL"],
+      "in_stock": {"S": true, "M": true, "L": true, "XL": false},
+      "url": "/product/P-1001"
+    },
+    {
+      "id": "P-1010",
+      "name": "Running shoes",
+      "category": "shoes",
+      "description": "Lightweight cushioned running shoes with breathable mesh upper.",
+      "price_inr": 2499,
+      "sizes": ["8", "9", "10"],
+      "in_stock": {"8": true, "9": true, "10": true},
+      "url": "/product/P-1010"
+    },
+    {
+      "id": "P-1020",
+      "name": "Denim jacket",
+      "category": "jacket",
+      "description": "Classic mid-wash cotton denim jacket with button front and side pockets.",
+      "price_inr": 1850,
+      "sizes": ["M", "L", "XL"],
+      "in_stock": {"M": true, "L": true, "XL": false},
+      "url": "/product/P-1020"
+    },
+    {
+      "id": "P-1032",
+      "name": "Khaki chino pant",
+      "category": "pants",
+      "description": "Tailored stretch-cotton khaki chino pants suitable for office and casual wear.",
+      "price_inr": 1499,
+      "sizes": ["30", "32", "34"],
+      "in_stock": {"30": false, "32": true, "34": true},
+      "url": "/product/P-1032"
+    },
+    {
+      "id": "P-1033",
+      "name": "Navy slim jeans",
+      "category": "pants",
+      "description": "Slim-fit dark navy denim jeans with mild stretch for all-day comfort.",
+      "price_inr": 1699,
+      "sizes": ["30", "32", "34"],
+      "in_stock": {"30": true, "32": true, "34": false},
+      "url": "/product/P-1033"
+    },
+    {
+      "id": "P-1040",
+      "name": "Leather wallet, brown",
+      "category": "accessories",
+      "description": "Compact bifold leather wallet in dark brown with six card slots.",
+      "price_inr": 699,
+      "sizes": ["One size"],
+      "in_stock": {"One size": true},
+      "url": "/product/P-1040"
+    },
+    {
+      "id": "P-1050",
+      "name": "Socks, pack of 3",
+      "category": "accessories",
+      "description": "Soft combed-cotton crew socks in assorted neutral shades, pack of three.",
+      "price_inr": 399,
+      "sizes": ["One size"],
+      "in_stock": {"One size": true},
+      "url": "/product/P-1050"
+    },
+    {
+      "id": "P-1060",
+      "name": "Linen shirt, white",
+      "category": "kurta",
+      "description": "Crisp white linen-cotton blend shirt with mandarin collar for warm weather.",
+      "price_inr": 1199,
+      "sizes": ["S", "M", "L"],
+      "in_stock": {"S": true, "M": true, "L": true},
+      "url": "/product/P-1060"
+    }
+  ]
+}

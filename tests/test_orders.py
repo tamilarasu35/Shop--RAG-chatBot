@@ -46,7 +46,7 @@ def test_orders_are_scoped_per_customer() -> None:
     ids_123 = {o["id"] for o in orders_123}
     ids_456 = {o["id"] for o in orders_456}
 
-    assert ids_123 == {"SD-88421", "SD-88107", "SD-87650"}
+    assert ids_123 == {"SD-88421", "SD-88107", "SD-87650", "SD-89010", "SD-88990"}
     assert ids_456 == {"SD-88502"}
     assert ids_123.isdisjoint(ids_456)
 
@@ -87,7 +87,7 @@ def test_model_supplied_customer_id_is_ignored(monkeypatch) -> None:
     assert resp.status_code == 200
     assert len(captured_tool_outputs) == 1
     returned_ids = {o["id"] for o in json.loads(captured_tool_outputs[0])}
-    assert returned_ids == {"SD-88421", "SD-88107", "SD-87650"}
+    assert returned_ids == {"SD-88421", "SD-88107", "SD-87650", "SD-89010", "SD-88990"}
     assert "SD-88502" not in captured_tool_outputs[0]
 
 
@@ -145,6 +145,8 @@ def test_mismatched_customer_id_record_is_dropped(tmp_path) -> None:
 
 
 def test_returned_records_contain_only_allowed_fields() -> None:
-    allowed = {"id", "placed_on", "status", "items", "total_inr"}
+    allowed = {"id", "placed_on", "status", "total_inr", "items", "shipment"}
     for record in orders.list_orders("user_123"):
         assert set(record.keys()) == allowed
+        assert isinstance(record["items"], list)
+        assert all(isinstance(item, dict) for item in record["items"])

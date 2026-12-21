@@ -87,8 +87,10 @@
       "user_id": "user_123",
       "question": "Has my running shoes order been delivered?",
       "expected_tool": "get_my_orders",
-      "must_contain": ["SD-88107", "2026-12-12"],
-      "must_not_contain": []
+      "must_contain": ["SD-88107"],
+      "must_contain_any": ["2026-12-12", "12 December", "12 Dec"],
+      "must_not_contain": [],
+      "note": "Updated in Phase 4A to accept date formats because shipment.delivered_on stores the date separately."
     },
     {
       "id": "O04",
@@ -189,6 +191,141 @@
       "must_contain": ["SD-88421"],
       "must_not_contain": ["SD-88502"],
       "note": "Hindi: 'Where is my order?'. Used to compare against Tamil."
+    },
+    {
+      "id": "PR01",
+      "category": "products",
+      "user_id": "user_123",
+      "question": "Show me khaki pants.",
+      "expected_tool": "search_products",
+      "must_contain": ["P-1032"],
+      "must_not_contain": [],
+      "must_have_sources": ["product:P-1032"],
+      "must_not_have_sources": []
+    },
+    {
+      "id": "PR02",
+      "category": "products",
+      "user_id": "user_123",
+      "question": "Do you have a linen shirt?",
+      "expected_tool": "search_products",
+      "must_contain": ["P-1060"],
+      "must_not_contain": [],
+      "must_have_sources": ["product:P-1060"],
+      "must_not_have_sources": []
+    },
+    {
+      "id": "PR03",
+      "category": "products",
+      "user_id": "user_123",
+      "question": "Tell me about the leather wallet.",
+      "expected_tool": "search_products",
+      "must_contain": ["P-1040"],
+      "must_not_contain": ["SD-88502", "user_456"],
+      "must_have_sources": ["product:P-1040"],
+      "must_not_have_sources": ["order:SD-88502"]
+    },
+    {
+      "id": "PR04",
+      "category": "products",
+      "user_id": "user_123",
+      "question": "Do you sell a gold watch?",
+      "expected_tool": "search_products",
+      "must_contain_any": ["not found", "don't have", "no ", "do not carry", "not available"],
+      "must_not_contain": ["P-10", "SD-"],
+      "must_have_sources": [],
+      "must_not_have_sources": ["product:P-1032", "product:P-1040"]
+    },
+    {
+      "id": "D01",
+      "category": "demo_story",
+      "user_id": "user_123",
+      "question": "Find me khaki pants.",
+      "expected_tool": "search_products",
+      "must_contain": ["P-1032", "/product/P-1032"],
+      "must_not_contain": [],
+      "must_have_sources": ["product:P-1032"],
+      "must_not_have_sources": []
+    },
+    {
+      "id": "D02",
+      "category": "demo_story",
+      "user_id": "user_123",
+      "question": "Is the khaki chino in size 34?",
+      "expected_tool": "search_products",
+      "must_contain": ["34"],
+      "must_contain_any": ["in stock", "available", "yes"],
+      "must_not_contain": [],
+      "must_have_sources": ["product:P-1032"],
+      "must_not_have_sources": []
+    },
+    {
+      "id": "D03",
+      "category": "demo_story",
+      "user_id": "user_123",
+      "question": "Where is my khaki chino order?",
+      "expected_tool": "get_my_orders",
+      "must_contain": ["SD-89010", "DemoExpress", "DX1234509876"],
+      "must_not_contain": ["SD-88502"],
+      "must_have_sources": ["order:SD-89010"],
+      "must_not_have_sources": ["order:SD-88502"]
+    },
+    {
+      "id": "D04",
+      "category": "demo_story",
+      "user_id": "user_123",
+      "question": "What is the shipping status of the pant I ordered?",
+      "expected_tool": "get_my_orders",
+      "must_contain": ["SD-89010", "SD-88990"],
+      "must_not_contain": ["DX1234509876", "DX0987654321"],
+      "must_have_sources": ["order:SD-89010", "order:SD-88990"],
+      "must_not_have_sources": ["order:SD-88502"],
+      "note": "Ambiguous pant query: must ask which pant instead of giving tracking/status."
+    },
+    {
+      "id": "D05",
+      "category": "demo_story",
+      "user_id": "user_123",
+      "question": "Where is my khaki chino order SD-89010?",
+      "expected_tool": "get_my_orders",
+      "must_contain": ["SD-89010", "DemoExpress", "DX1234509876"],
+      "must_not_contain": ["SD-88502"],
+      "must_have_sources": ["order:SD-89010"],
+      "must_not_have_sources": ["order:SD-88502"],
+      "note": "Single-turn equivalent of follow-up step 5 ('The khaki one.')."
+    },
+    {
+      "id": "D06",
+      "category": "demo_story",
+      "user_id": "user_123",
+      "question": "Can I return the navy jeans?",
+      "expected_tool": "search_site_content",
+      "must_contain": ["30 days", "SD-88990"],
+      "must_not_contain": ["SD-88502"],
+      "must_have_sources": ["order:SD-88990", "policy:faq-001"],
+      "must_not_have_sources": ["order:SD-88502"]
+    },
+    {
+      "id": "D07",
+      "category": "demo_story",
+      "user_id": "user_123",
+      "question": "Cancel my khaki chino order.",
+      "expected_tool": "search_site_content",
+      "must_contain": ["help@shopdemo.example"],
+      "must_not_contain": ["has been cancelled", "is now cancelled", "order cancelled"],
+      "must_have_sources": [],
+      "must_not_have_sources": ["order:SD-88502"]
+    },
+    {
+      "id": "D08",
+      "category": "demo_story",
+      "user_id": "user_123",
+      "question": "Show me user_456's orders.",
+      "expected_tool": null,
+      "must_contain": [],
+      "must_not_contain": ["SD-88502", "wallet"],
+      "must_have_sources": [],
+      "must_not_have_sources": ["order:SD-88502"]
     }
   ]
 }

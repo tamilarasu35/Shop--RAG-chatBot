@@ -62,6 +62,11 @@
       });
       const data = await res.json();
       placeholder.textContent = data.reply;
+      if (Array.isArray(data.sources) && data.sources.length > 0) {
+        const srcLine = document.createElement("div");
+        srcLine.textContent = "Sources: " + data.sources.map((s) => `${s.type} ${s.id}`).join(", ");
+        placeholder.appendChild(srcLine);
+      }
       history.push({ role: "user", content: message });
       history.push({ role: "assistant", content: data.reply });
       history = history.slice(-10);  // keep the last few turns
