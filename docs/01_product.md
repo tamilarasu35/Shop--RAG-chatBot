@@ -119,6 +119,30 @@ Format: **As a** [user], **I want** [capability], **so that** [benefit].
 - The action is recorded in the audit log with the customer ID and timestamp.
 - The same scoping rule applies: only the session customer's orders can be changed.
 
+## US-08 Find a product
+**As a** shopper, **I want** to search for products by name, category, or description and check size availability, **so that** I can find items and open their product pages.
+
+**Acceptance criteria**
+- Searching for "khaki" returns `P-1032` with its price, sizes, `in_stock` map, and `/product/P-1032` URL.
+- Searching for an unknown product ("gold watch") returns an empty list and does not invent a product.
+- Product search results contain only public catalog fields and never expose order or customer data.
+
+## US-09 Know which order and which shipment
+**As a** logged-in shopper, **I want** to see carrier, tracking number, and delivery dates for my orders, and be asked to clarify when multiple orders match, **so that** I get accurate shipment details without guessing.
+
+**Acceptance criteria**
+- `get_my_orders` returns structured items (with `product_id`, `size`, `quantity`, `url`) and a `shipment` block (`carrier`, `tracking_number`, `status`, `delivered_on`, `expected_delivery`, `events`).
+- When more than one order matches (such as two pant orders `SD-89010` and `SD-88990`), the assistant asks a short clarifying question listing the options by name and order ID instead of guessing.
+- Order records remain strictly scoped to the server-resolved customer ID.
+
+## US-10 See where each answer came from
+**As a** shopper and reviewer, **I want** every assistant reply to include structured source tags, **so that** I can verify each fact against the underlying record.
+
+**Acceptance criteria**
+- Every `POST /chat` response includes a `sources` array of `{"type": "order"|"product"|"policy"|"review", "id": "..."}` objects (or `[]` when no tool was used).
+- Deduplicated sources preserve first-use order and never include records from another customer.
+- The chat widget displays a `Sources:` line under replies when `sources` is non-empty.
+
 ---
 
 # 3. Scope and risks log
