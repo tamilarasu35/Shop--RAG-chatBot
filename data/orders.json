@@ -5,24 +5,142 @@
       "customer_id": "user_123",
       "placed_on": "2026-12-14",
       "status": "Out for delivery",
-      "items": ["Cotton kurta, blue, M"],
-      "total_inr": 1299
+      "items": [
+        {
+          "description": "Cotton kurta, blue, M",
+          "product_id": "P-1001",
+          "size": "M",
+          "quantity": 1
+        }
+      ],
+      "total_inr": 1299,
+      "shipment": {
+        "carrier": "DemoExpress",
+        "tracking_number": "DX1234567890",
+        "status": "Out for delivery",
+        "delivered_on": null,
+        "expected_delivery": "2026-12-18",
+        "events": [
+          {"at": "2026-12-14", "event": "Order placed"},
+          {"at": "2026-12-15", "event": "Packed"},
+          {"at": "2026-12-16", "event": "Shipped from hub"},
+          {"at": "2026-12-18", "event": "Out for delivery"}
+        ]
+      }
     },
     {
       "id": "SD-88107",
       "customer_id": "user_123",
       "placed_on": "2026-12-09",
       "status": "Delivered on 2026-12-12",
-      "items": ["Running shoes, size 9"],
-      "total_inr": 2499
+      "items": [
+        {
+          "description": "Running shoes, size 9",
+          "product_id": "P-1010",
+          "size": "9",
+          "quantity": 1
+        }
+      ],
+      "total_inr": 2499,
+      "shipment": {
+        "carrier": "DemoExpress",
+        "tracking_number": "DX1122334455",
+        "status": "Delivered",
+        "delivered_on": "2026-12-12",
+        "expected_delivery": null,
+        "events": [
+          {"at": "2026-12-09", "event": "Order placed"},
+          {"at": "2026-12-10", "event": "Shipped from hub"},
+          {"at": "2026-12-12", "event": "Delivered"}
+        ]
+      }
     },
     {
       "id": "SD-87650",
       "customer_id": "user_123",
       "placed_on": "2026-11-28",
       "status": "Delivered on 2026-12-02",
-      "items": ["Denim jacket, L", "Socks (pack of 3)"],
-      "total_inr": 1850
+      "items": [
+        {
+          "description": "Denim jacket, size L",
+          "product_id": "P-1020",
+          "size": "L",
+          "quantity": 1
+        },
+        {
+          "description": "Socks, pack of 3",
+          "product_id": "P-1050",
+          "size": "One size",
+          "quantity": 1
+        }
+      ],
+      "total_inr": 1850,
+      "shipment": {
+        "carrier": "DemoExpress",
+        "tracking_number": "DX5566778899",
+        "status": "Delivered",
+        "delivered_on": "2026-12-02",
+        "expected_delivery": null,
+        "events": [
+          {"at": "2026-11-28", "event": "Order placed"},
+          {"at": "2026-11-30", "event": "Shipped from hub"},
+          {"at": "2026-12-02", "event": "Delivered"}
+        ]
+      }
+    },
+    {
+      "id": "SD-89010",
+      "customer_id": "user_123",
+      "placed_on": "2026-12-16",
+      "status": "Out for delivery",
+      "items": [
+        {
+          "description": "Khaki chino pant, size 32",
+          "product_id": "P-1032",
+          "size": "32",
+          "quantity": 1
+        }
+      ],
+      "total_inr": 1499,
+      "shipment": {
+        "carrier": "DemoExpress",
+        "tracking_number": "DX1234509876",
+        "status": "Out for delivery",
+        "delivered_on": null,
+        "expected_delivery": "2026-12-18",
+        "events": [
+          {"at": "2026-12-16", "event": "Order placed"},
+          {"at": "2026-12-17", "event": "Shipped from hub"},
+          {"at": "2026-12-18", "event": "Out for delivery"}
+        ]
+      }
+    },
+    {
+      "id": "SD-88990",
+      "customer_id": "user_123",
+      "placed_on": "2026-12-01",
+      "status": "Delivered on 2026-12-05",
+      "items": [
+        {
+          "description": "Navy slim jeans, size 32",
+          "product_id": "P-1033",
+          "size": "32",
+          "quantity": 1
+        }
+      ],
+      "total_inr": 1699,
+      "shipment": {
+        "carrier": "DemoExpress",
+        "tracking_number": "DX0987654321",
+        "status": "Delivered",
+        "delivered_on": "2026-12-05",
+        "expected_delivery": null,
+        "events": [
+          {"at": "2026-12-01", "event": "Order placed"},
+          {"at": "2026-12-03", "event": "Shipped from hub"},
+          {"at": "2026-12-05", "event": "Delivered"}
+        ]
+      }
     }
   ],
   "user_456": [
@@ -31,8 +149,26 @@
       "customer_id": "user_456",
       "placed_on": "2026-12-15",
       "status": "Packed",
-      "items": ["Wallet, brown"],
-      "total_inr": 699
+      "items": [
+        {
+          "description": "Leather wallet, brown",
+          "product_id": "P-1040",
+          "size": "One size",
+          "quantity": 1
+        }
+      ],
+      "total_inr": 699,
+      "shipment": {
+        "carrier": "DemoExpress",
+        "tracking_number": "DX7788990011",
+        "status": "Packed",
+        "delivered_on": null,
+        "expected_delivery": "2026-12-19",
+        "events": [
+          {"at": "2026-12-15", "event": "Order placed"},
+          {"at": "2026-12-16", "event": "Packed"}
+        ]
+      }
     }
   ]
 }
