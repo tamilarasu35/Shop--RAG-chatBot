@@ -1,0 +1,8 @@
+# For local testing only. Do not use this file for production deployment.
+services:
+  shopdemo:
+    build: .
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
