@@ -80,6 +80,23 @@ uvicorn app:app --reload
 #    http://localhost:8000
 ```
 
+## Run with Docker (local use)
+
+Make sure `.env` exists (copied from `.env.example` with your `ANTHROPIC_API_KEY`), then run:
+
+```bash
+docker compose up --build
+```
+
+Or build and run the container directly:
+
+```bash
+docker build -t shopdemo-assistant .
+docker run --rm -p 8000:8000 --env-file .env shopdemo-assistant
+```
+
+Then open `http://localhost:8000` (or check `http://localhost:8000/health`).
+
 ## Running the benchmark
 
 Start the server first (step 5 above), then in a second terminal:
