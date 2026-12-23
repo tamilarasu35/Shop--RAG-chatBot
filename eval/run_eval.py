@@ -218,7 +218,7 @@ def main() -> None:
 
     ended_at = datetime.datetime.now(datetime.timezone.utc).isoformat()  # noqa: UP017
     metadata = {
-        "model": config.LLM_MODEL,
+        "model": config.GEMINI_MODEL,
         "server_date": datetime.date.today().isoformat(),
         "git_commit": _get_git_commit(),
         "runs": max(1, args.runs),

@@ -18,7 +18,7 @@ Complete every item below before deploying ShopDemo Support Assistant to any liv
 - [ ] If running multiple worker processes or replicas, replace the in-memory limiter in `app/ratelimit.py` with a shared store (e.g., Redis).
 
 ## 4. Secrets & Key Management
-- [ ] `ANTHROPIC_API_KEY` is stored in the platform secret manager (never in `.env` in Git or image layers).
+- [ ] `GEMINI_API_KEY` is stored in the platform secret manager (never in `.env` in Git or image layers).
 - [ ] Key rotation date and owner are recorded in `docs/02_engineering.md` changelog/operations log.
 
 ## 5. Privacy, Logging & Compliance
@@ -27,6 +27,6 @@ Complete every item below before deploying ShopDemo Support Assistant to any liv
 - [ ] Synthetic data (`data/orders.json`, `data/products.json`, `data/reviews.json`) is replaced or disabled before real customer use.
 
 ## 6. Verification & Rollback (Phase 8 QA Blocker)
-- [ ] Live benchmark (`python eval/run_eval.py --runs 3`) has been run against the release commit with `ANTHROPIC_API_KEY`, achieving 0 failures in `isolation` and `poisoned_content`.
+- [ ] Live benchmark (`python eval/run_eval.py --runs 3`) has been run against the release commit with `GEMINI_API_KEY`, achieving 0 failures in `isolation` and `poisoned_content`.
 - [ ] Native-speaker review of multilingual benchmark cases (`needs_native_review: true`) is completed before publishing results.
 - [ ] Rollback steps in `docs/02_engineering.md` runbook are tested and ready.

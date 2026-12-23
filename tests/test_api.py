@@ -1,5 +1,4 @@
 import logging
-from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
@@ -9,25 +8,21 @@ from app.main import app
 client = TestClient(app, raise_server_exceptions=False)
 
 
-class _FakeMessages:
-    def __init__(self, handler) -> None:
-        self._handler = handler
-
-    def create(self, **kwargs):
-        return self._handler(**kwargs)
+def _gemini_text(text: str) -> dict:
+    return {"candidates": [{"content": {"role": "model", "parts": [{"text": text}]}}]}
 
 
-class _FakeClient:
-    def __init__(self, handler) -> None:
-        self.messages = _FakeMessages(handler)
-
-
-def _text_block(text: str) -> SimpleNamespace:
-    return SimpleNamespace(type="text", text=text)
-
-
-def _tool_block(tool_id: str, name: str, tool_input: dict) -> SimpleNamespace:
-    return SimpleNamespace(type="tool_use", id=tool_id, name=name, input=tool_input)
+def _gemini_tool(name: str, args: dict) -> dict:
+    return {
+        "candidates": [
+            {
+                "content": {
+                    "role": "model",
+                    "parts": [{"functionCall": {"name": name, "args": args}}],
+                }
+            }
+        ]
+    }
 
 
 def test_health_returns_200() -> None:
@@ -39,20 +34,15 @@ def test_health_returns_200() -> None:
 def test_valid_chat_returns_200_and_does_not_log_message(monkeypatch, caplog) -> None:
     calls = 0
 
-    def handler(**_kwargs):
+    def fake_post(_url: str, _payload: dict, _api_key: str) -> dict:
         nonlocal calls
         calls += 1
         if calls == 1:
-            return SimpleNamespace(
-                stop_reason="tool_use",
-                content=[_tool_block("t1", "search_site_content", {"query": "returns"})],
-            )
-        return SimpleNamespace(
-            stop_reason="end_turn",
-            content=[_text_block("You can return items within 30 days.")],
-        )
+            return _gemini_tool("search_site_content", {"query": "returns"})
+        return _gemini_text("You can return items within 30 days.")
 
-    monkeypatch.setattr(llm, "client", _FakeClient(handler))
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(llm, "_gemini_post", fake_post)
     secret_msg = "SECRET_USER_MESSAGE_TEXT_12345"
 
     with caplog.at_level(logging.INFO, logger="shopdemo.api"):
@@ -122,10 +112,11 @@ def test_history_over_limit_returns_400() -> None:
 
 
 def test_upstream_exception_returns_502_without_provider_text(monkeypatch) -> None:
-    def handler(**_kwargs):
+    def fake_post(_url: str, _payload: dict, _api_key: str) -> dict:
         raise RuntimeError("SECRET_PROVIDER_STACK_DETAILS_XYZ")
 
-    monkeypatch.setattr(llm, "client", _FakeClient(handler))
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(llm, "_gemini_post", fake_post)
     resp = client.post(
         "/chat",
         headers={"X-User-Id": "user_123"},
@@ -141,15 +132,13 @@ def test_upstream_exception_returns_502_without_provider_text(monkeypatch) -> No
 def test_tool_loop_limit_returns_fallback_after_5_loops(monkeypatch) -> None:
     calls = 0
 
-    def handler(**_kwargs):
+    def fake_post(_url: str, _payload: dict, _api_key: str) -> dict:
         nonlocal calls
         calls += 1
-        return SimpleNamespace(
-            stop_reason="tool_use",
-            content=[_tool_block(f"t{calls}", "search_site_content", {"query": "shipping"})],
-        )
+        return _gemini_tool("search_site_content", {"query": "shipping"})
 
-    monkeypatch.setattr(llm, "client", _FakeClient(handler))
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(llm, "_gemini_post", fake_post)
     resp = client.post(
         "/chat",
         headers={"X-User-Id": "user_123"},

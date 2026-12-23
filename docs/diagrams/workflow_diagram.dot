@@ -8,7 +8,7 @@ digraph Flow {
   auth   [label="Resolve customer_id\n(session or JWT in production)?", shape=diamond, fillcolor="#fff4e0", color="#b06a00", margin="0.02,0.02"];
   reject [label="401 unauthenticated\n(no tool runs)", fillcolor="#fde8e8", color="#aa3333"];
   build  [label="Build system prompt\n(scope rules + today's date)"];
-  llm    [label="Call LLM with tool definitions\n(claude-haiku-5-5)"];
+  llm    [label="Call LLM with tool definitions\n(gemini-3.5-flash-lite)"];
   stop   [label="Model stop reason?", shape=diamond, fillcolor="#fff4e0", color="#b06a00", margin="0.02,0.02"];
   final  [label="Return reply + tools_used", fillcolor="#1f7a4d", fontcolor=white];
   end_node [label="Widget shows reply", shape=oval, fillcolor="#1f7a4d", fontcolor=white];

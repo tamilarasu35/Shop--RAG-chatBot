@@ -77,7 +77,7 @@ Copy this into the pull request description and tick each item.
 - Keep the tool loop readable. Prefer explicit code over clever abstractions (ADR-005).
 - Do not catch and silence exceptions around tool calls. Return a clear error result to the model or raise an error.
 - Log tool names and counts, not message content or personal data.
-- Frontend: keep `static/index.html` self-contained. No new external scripts without a review of the security impact.
+- Frontend: keep `static/assistant.html` and `static/store/` self-contained. No new external scripts without a review of the security impact.
 
 ## Testing guidelines
 

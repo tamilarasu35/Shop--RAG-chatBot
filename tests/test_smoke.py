@@ -5,7 +5,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_app_exists() -> None:
-    assert (ROOT / "app.py").is_file()
+    assert (ROOT / "app" / "__init__.py").is_file()
+    assert (ROOT / "app" / "main.py").is_file()
 
 
 def test_faq_exists_and_non_empty() -> None:

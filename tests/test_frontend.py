@@ -31,7 +31,7 @@ def test_debug_query_param_serves_page_and_widget_supports_debug() -> None:
     assert "tools_used" in js_text
 
 
-def test_static_widget_assets_are_served_with_stitch_tokens() -> None:
+def test_static_widget_assets_are_served_with_design_tokens() -> None:
     css_resp = client.get("/widget.css")
     assert css_resp.status_code == 200
     for token in ("#1f7a4d", "#1f5a3d", "#d7f0e2", "#ffedea", "#fef3c7"):

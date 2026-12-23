@@ -23,8 +23,6 @@ def _load_dotenv() -> None:
 _load_dotenv()
 
 AUTH_MODE = os.getenv("AUTH_MODE", "demo")
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "")
-LLM_MODEL = os.getenv("LLM_MODEL", "claude-haiku-5-5")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "1024"))
 TOOL_LOOP_LIMIT = int(os.getenv("TOOL_LOOP_LIMIT", "5"))

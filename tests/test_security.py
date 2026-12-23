@@ -1,5 +1,4 @@
 import logging
-from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,20 +18,18 @@ def _reset_rate_limiter():
     rate_limiter.reset()
 
 
-def _fake_llm_ok(captured_messages: list[str] | None = None):
-    def handler(**kwargs):
+def _patch_fake_llm(monkeypatch, captured_messages: list[str] | None = None) -> None:
+    def fake_post(_url: str, payload: dict, _api_key: str) -> dict:
         if captured_messages is not None:
-            captured_messages.append(kwargs["messages"][-1]["content"])
-        return SimpleNamespace(
-            stop_reason="end_turn",
-            content=[SimpleNamespace(type="text", text="OK")],
-        )
+            captured_messages.append(payload["contents"][-1]["parts"][0]["text"])
+        return {"candidates": [{"content": {"role": "model", "parts": [{"text": "OK"}]}}]}
 
-    return SimpleNamespace(messages=SimpleNamespace(create=handler))
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(llm, "_gemini_post", fake_post)
 
 
 def test_21st_request_returns_429_with_retry_after(monkeypatch) -> None:
-    monkeypatch.setattr(llm, "client", _fake_llm_ok())
+    _patch_fake_llm(monkeypatch)
 
     for _ in range(20):
         resp = client.post(
@@ -55,7 +52,7 @@ def test_21st_request_returns_429_with_retry_after(monkeypatch) -> None:
 
 
 def test_different_customer_not_affected_by_other_limit(monkeypatch) -> None:
-    monkeypatch.setattr(llm, "client", _fake_llm_ok())
+    _patch_fake_llm(monkeypatch)
 
     for _ in range(20):
         resp = client.post(
@@ -96,7 +93,7 @@ def test_allowed_origin_echoes_exact_origin_not_wildcard(monkeypatch) -> None:
 
 
 def test_security_headers_present_on_root_and_chat(monkeypatch) -> None:
-    monkeypatch.setattr(llm, "client", _fake_llm_ok())
+    _patch_fake_llm(monkeypatch)
 
     root_resp = client.get("/")
     assert root_resp.status_code == 200
@@ -118,7 +115,7 @@ def test_security_headers_present_on_root_and_chat(monkeypatch) -> None:
 
 def test_control_characters_removed_from_message(monkeypatch) -> None:
     captured: list[str] = []
-    monkeypatch.setattr(llm, "client", _fake_llm_ok(captured))
+    _patch_fake_llm(monkeypatch, captured)
 
     resp = client.post(
         "/chat",

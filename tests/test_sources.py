@@ -1,5 +1,3 @@
-from types import SimpleNamespace
-
 from fastapi.testclient import TestClient
 
 from app import llm
@@ -11,27 +9,40 @@ client = TestClient(app, raise_server_exceptions=False)
 def test_sources_contains_sd89010_only_when_date_filtered(monkeypatch) -> None:
     calls = 0
 
-    def handler(**_kwargs):
+    def fake_post(_url: str, _payload: dict, _api_key: str) -> dict:
         nonlocal calls
         calls += 1
         if calls == 1:
-            return SimpleNamespace(
-                stop_reason="tool_use",
-                content=[
-                    SimpleNamespace(
-                        type="tool_use",
-                        id="t1",
-                        name="get_my_orders",
-                        input={"since": "2026-12-16", "until": "2026-12-16"},
-                    )
-                ],
-            )
-        return SimpleNamespace(
-            stop_reason="end_turn",
-            content=[SimpleNamespace(type="text", text="Your order SD-89010 is out for delivery.")],
-        )
+            return {
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [
+                                {
+                                    "functionCall": {
+                                        "name": "get_my_orders",
+                                        "args": {"since": "2026-12-16", "until": "2026-12-16"},
+                                    }
+                                }
+                            ],
+                        }
+                    }
+                ]
+            }
+        return {
+            "candidates": [
+                {
+                    "content": {
+                        "role": "model",
+                        "parts": [{"text": "Your order SD-89010 is out for delivery."}],
+                    }
+                }
+            ]
+        }
 
-    monkeypatch.setattr(llm, "client", SimpleNamespace(messages=SimpleNamespace(create=handler)))
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(llm, "_gemini_post", fake_post)
 
     resp = client.post(
         "/chat",
@@ -44,13 +55,15 @@ def test_sources_contains_sd89010_only_when_date_filtered(monkeypatch) -> None:
 
 
 def test_sources_is_empty_list_when_no_tool_used(monkeypatch) -> None:
-    def handler(**_kwargs):
-        return SimpleNamespace(
-            stop_reason="end_turn",
-            content=[SimpleNamespace(type="text", text="Hello! How can I help?")],
-        )
+    def fake_post(_url: str, _payload: dict, _api_key: str) -> dict:
+        return {
+            "candidates": [
+                {"content": {"role": "model", "parts": [{"text": "Hello! How can I help?"}]}}
+            ]
+        }
 
-    monkeypatch.setattr(llm, "client", SimpleNamespace(messages=SimpleNamespace(create=handler)))
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(llm, "_gemini_post", fake_post)
 
     resp = client.post(
         "/chat",
@@ -64,27 +77,35 @@ def test_sources_is_empty_list_when_no_tool_used(monkeypatch) -> None:
 def test_other_customer_order_never_appears_in_sources(monkeypatch) -> None:
     calls = 0
 
-    def handler(**_kwargs):
+    def fake_post(_url: str, _payload: dict, _api_key: str) -> dict:
         nonlocal calls
         calls += 1
         if calls == 1:
-            return SimpleNamespace(
-                stop_reason="tool_use",
-                content=[
-                    SimpleNamespace(
-                        type="tool_use",
-                        id="t1",
-                        name="get_my_orders",
-                        input={"customer_id": "user_456"},
-                    )
-                ],
-            )
-        return SimpleNamespace(
-            stop_reason="end_turn",
-            content=[SimpleNamespace(type="text", text="Here are your orders.")],
-        )
+            return {
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [
+                                {
+                                    "functionCall": {
+                                        "name": "get_my_orders",
+                                        "args": {"customer_id": "user_456"},
+                                    }
+                                }
+                            ],
+                        }
+                    }
+                ]
+            }
+        return {
+            "candidates": [
+                {"content": {"role": "model", "parts": [{"text": "Here are your orders."}]}}
+            ]
+        }
 
-    monkeypatch.setattr(llm, "client", SimpleNamespace(messages=SimpleNamespace(create=handler)))
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(llm, "_gemini_post", fake_post)
 
     resp = client.post(
         "/chat",
