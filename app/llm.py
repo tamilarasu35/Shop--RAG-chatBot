@@ -2,6 +2,7 @@ import datetime
 import json
 import logging
 import os
+import re
 import urllib.request
 from typing import Any
 
@@ -45,6 +46,27 @@ def _record_sources(
         if key not in seen:
             seen.add(key)
             sources.append(src)
+
+
+def filter_sources_for_reply(
+    reply: str,
+    sources: list[dict[str, str]],
+) -> list[dict[str, str]]:
+    """Return only tool sources named in the reply, or the first source if none are named."""
+    if not sources:
+        return []
+    matched = [
+        src
+        for src in sources
+        if re.search(
+            rf"(?<![A-Za-z0-9_-]){re.escape(src['id'])}(?![A-Za-z0-9_-])",
+            reply,
+            re.IGNORECASE,
+        )
+    ]
+    if matched:
+        return matched
+    return [sources[0]]
 
 
 def _gemini_post(url: str, payload: dict[str, Any], api_key: str) -> dict[str, Any]:
@@ -126,7 +148,7 @@ def run_chat(
 
         if not function_calls:
             text = "".join(p.get("text", "") for p in parts if "text" in p)
-            return text, tools_used, sources
+            return text, tools_used, filter_sources_for_reply(text, sources)
 
         contents.append({"role": "model", "parts": parts})
         response_parts: list[dict[str, Any]] = []
@@ -145,4 +167,4 @@ def run_chat(
             response_parts.append({"functionResponse": func_resp})
         contents.append({"role": "user", "parts": response_parts})
 
-    return FALLBACK_REPLY, tools_used, sources
+    return FALLBACK_REPLY, tools_used, filter_sources_for_reply(FALLBACK_REPLY, sources)
