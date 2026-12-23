@@ -139,30 +139,28 @@ def _run_gemini_chat(
             tools_used.append({"name": name, "input": args})
             output, tool_sources = run_tool_with_sources(name, args, user_id)
             _record_sources(tool_sources, sources, seen_sources)
-            response_parts.append(
-                {
-                    "functionResponse": {
-                        "name": name,
-                        "response": {"result": output},
-                    }
-                }
-            )
+            func_resp: dict[str, Any] = {
+                "name": name,
+                "response": {"result": output},
+            }
+            if fc.get("id"):
+                func_resp["id"] = fc["id"]
+            response_parts.append({"functionResponse": func_resp})
         contents.append({"role": "user", "parts": response_parts})
 
     return FALLBACK_REPLY, tools_used, sources
 
 
 def _use_gemini() -> bool:
+    if not isinstance(client, Anthropic):
+        return False
     provider = config.LLM_PROVIDER.strip().lower()
     if provider == "gemini":
         return True
     if provider == "anthropic":
         return False
-    # Auto-select free-tier Gemini if GEMINI_API_KEY is set and client wasn't monkeypatched.
-    return (
-        bool(os.getenv("GEMINI_API_KEY", "").strip())
-        and not os.getenv("ANTHROPIC_API_KEY", "").strip()
-        and isinstance(client, Anthropic)
+    return bool(os.getenv("GEMINI_API_KEY", "").strip()) and not bool(
+        os.getenv("ANTHROPIC_API_KEY", "").strip()
     )
 
 
