@@ -67,7 +67,7 @@ def test_viewports_render_without_console_errors_or_overflow(
         page.on("pageerror", lambda err: errors.append(str(err)))
         page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
 
-        page.goto(live_server, wait_until="networkidle")
+        page.goto(f"{live_server}/assistant", wait_until="networkidle")
         assert page.locator("#sd-panel").is_visible()
         overflow = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
         assert overflow is False
@@ -111,7 +111,7 @@ def test_privacy_chips_enter_debug_and_link_safety(live_server: str, fake_llm) -
     with sync_playwright() as p:
         browser = _launch_chromium(p)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
-        page.goto(f"{live_server}/?debug=1", wait_until="networkidle")
+        page.goto(f"{live_server}/assistant?debug=1", wait_until="networkidle")
 
         # Privacy notice shown on first open, dismissed after "Got it"
         privacy = page.locator("#sd-privacy")
@@ -150,7 +150,7 @@ def test_error_states_and_escape_launcher(live_server: str) -> None:
     with sync_playwright() as p:
         browser = _launch_chromium(p)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
-        page.goto(live_server, wait_until="networkidle")
+        page.goto(f"{live_server}/assistant", wait_until="networkidle")
         page.locator("#sd-privacy-ok").click()
 
         # 401
@@ -189,11 +189,47 @@ def test_axe_accessibility_no_critical_or_serious_violations(live_server: str) -
     with sync_playwright() as p:
         browser = _launch_chromium(p)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
-        page.goto(live_server, wait_until="networkidle")
+        page.goto(f"{live_server}/assistant", wait_until="networkidle")
         page.locator("#sd-privacy-ok").click()
 
         results = Axe().run(page)
         violations = results.response.get("violations", [])
         serious_or_critical = [v for v in violations if v.get("impact") in {"serious", "critical"}]
         assert serious_or_critical == [], serious_or_critical
+        browser.close()
+
+
+def test_store_pages_and_floating_launcher(live_server: str) -> None:
+    with sync_playwright() as p:
+        browser = _launch_chromium(p)
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        errors: list[str] = []
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+
+        # 1. /products search "khaki" -> P-1032
+        page.goto(f"{live_server}/products", wait_until="networkidle")
+        assert page.locator("#sd-launcher").is_visible()
+        page.locator("#store-search-input").fill("khaki")
+        page.locator("#store-search-form button[type='submit']").click()
+        page.locator(".store-card", has_text="Khaki chino pant").wait_for(timeout=5000)
+
+        # 2. /product/P-1032 size 34 In stock
+        page.goto(f"{live_server}/product/P-1032", wait_until="networkidle")
+        page.locator(".store-size-item", has_text="Size 34").wait_for(timeout=5000)
+        assert "In stock" in page.locator(".store-size-item", has_text="Size 34").inner_text()
+
+        # 3. /orders -> 5 orders for user_123
+        page.goto(f"{live_server}/orders", wait_until="networkidle")
+        page.locator(".store-card", has_text="Order SD-89010").wait_for(timeout=5000)
+        assert page.locator("#store-orders-list .store-card").count() == 5
+
+        # 4. /orders/SD-89010 -> tracking DX1234509876
+        page.goto(f"{live_server}/orders/SD-89010", wait_until="networkidle")
+        page.locator(".store-card", has_text="DX1234509876").wait_for(timeout=5000)
+        assert errors == []
+
+        # 5. /orders/SD-88502 -> Order not found
+        page.goto(f"{live_server}/orders/SD-88502", wait_until="networkidle")
+        page.locator("#store-order-detail", has_text="Order not found").wait_for(timeout=5000)
         browser.close()

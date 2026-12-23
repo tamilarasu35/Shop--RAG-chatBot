@@ -1,10 +1,11 @@
 import logging
+import re
 import time
 import uuid
 
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -15,6 +16,9 @@ from app.identity import get_current_user_id
 from app.logging_utils import configure_logging_redaction
 from app.ratelimit import rate_limiter
 from app.schemas import ChatRequest, ChatResponse
+from app.store_api import router as store_api_router
+
+_PRODUCT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 
 configure_logging_redaction()
 logger = logging.getLogger("shopdemo.api")
@@ -148,4 +152,35 @@ def chat(
         )
 
 
-app.mount("/", StaticFiles(directory=BASE_DIR / "static", html=True), name="static")
+app.include_router(store_api_router)
+
+
+@app.get("/")
+@app.get("/products")
+def page_products() -> FileResponse:
+    return FileResponse(BASE_DIR / "static" / "store" / "products.html", media_type="text/html")
+
+
+@app.get("/product/{product_id}")
+def page_product(product_id: str) -> FileResponse:
+    if not _PRODUCT_ID_RE.fullmatch(product_id):
+        raise AppError(404, ErrorCode.NOT_FOUND, "Product not found.")
+    return FileResponse(BASE_DIR / "static" / "store" / "product.html", media_type="text/html")
+
+
+@app.get("/orders")
+def page_orders() -> FileResponse:
+    return FileResponse(BASE_DIR / "static" / "store" / "orders.html", media_type="text/html")
+
+
+@app.get("/orders/{_order_id}")
+def page_order(_order_id: str) -> FileResponse:
+    return FileResponse(BASE_DIR / "static" / "store" / "order.html", media_type="text/html")
+
+
+@app.get("/assistant")
+def page_assistant() -> FileResponse:
+    return FileResponse(BASE_DIR / "static" / "assistant.html", media_type="text/html")
+
+
+app.mount("/", StaticFiles(directory=BASE_DIR / "static", html=False), name="static")

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products — ShopDemo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/widget.css">
+  <link rel="stylesheet" href="/store/store.css">
+  <script src="/store/store.js" defer></script>
+  <script src="/widget.js" data-mode="floating" defer></script>
+</head>
+<body data-page="products" data-mode="floating">
+  <header class="store-header">
+    <div class="store-header-inner">
+      <div class="store-brand">
+        <a class="store-wordmark" href="/">ShopDemo</a>
+        <span class="store-subtitle">Demo store &amp; support assistant</span>
+      </div>
+      <nav class="store-nav" aria-label="Storefront navigation">
+        <a class="store-nav-link" href="/products" aria-current="page">Products</a>
+        <a class="store-nav-link" href="/orders">Orders</a>
+        <a class="store-nav-link" href="/assistant">Assistant</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="store-main">
+    <h1 class="store-page-title">Products</h1>
+    <p class="store-lead">Search the ShopDemo catalog or open the support assistant in the bottom-right corner.</p>
+    <form id="store-search-form" class="store-search-form">
+      <label for="store-search-input" class="sd-sr-only">Search products</label>
+      <input
+        id="store-search-input"
+        class="store-input"
+        type="search"
+        placeholder="Search products (e.g. khaki, linen, wallet)..."
+      >
+      <button class="store-btn" type="submit">Search</button>
+    </form>
+    <section id="store-products-grid" class="store-grid" aria-label="Product catalog"></section>
+  </main>
+</body>
+</html>

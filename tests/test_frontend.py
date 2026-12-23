@@ -8,8 +8,8 @@ ROOT = Path(__file__).resolve().parent.parent
 client = TestClient(app, raise_server_exceptions=False)
 
 
-def test_root_serves_html_without_inline_scripts_or_styles() -> None:
-    resp = client.get("/")
+def test_assistant_serves_html_without_inline_scripts_or_styles() -> None:
+    resp = client.get("/assistant")
     assert resp.status_code == 200
     html = resp.text
     assert "<style" not in html.lower()
@@ -24,7 +24,7 @@ def test_root_serves_html_without_inline_scripts_or_styles() -> None:
 
 
 def test_debug_query_param_serves_page_and_widget_supports_debug() -> None:
-    resp = client.get("/?debug=1")
+    resp = client.get("/assistant?debug=1")
     assert resp.status_code == 200
     js_text = (ROOT / "static" / "widget.js").read_text(encoding="utf-8")
     assert 'get("debug") === "1"' in js_text
@@ -47,8 +47,8 @@ def test_widget_js_has_no_innerhtml() -> None:
     assert "innerHTML" not in js_text
 
 
-def test_index_and_css_make_no_external_requests() -> None:
-    html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+def test_assistant_and_css_make_no_external_requests() -> None:
+    html = (ROOT / "static" / "assistant.html").read_text(encoding="utf-8")
     css = (ROOT / "static" / "widget.css").read_text(encoding="utf-8")
     assert "http://" not in html and "https://" not in html
     assert "http://" not in css and "https://" not in css

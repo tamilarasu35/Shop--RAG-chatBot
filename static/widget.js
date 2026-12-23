@@ -13,8 +13,229 @@
   const MAX_LEN = 2000;
   const COUNTER_THRESHOLD = 1600;
 
-  const isStandalone = document.body.dataset.standalone === "true";
+  const scriptEl = document.currentScript;
+  const scriptMode = scriptEl && scriptEl.dataset ? scriptEl.dataset.mode : "";
+  const bodyMode = document.body && document.body.dataset ? document.body.dataset.mode : "";
+  const isStandalone =
+    bodyMode === "standalone" ||
+    scriptMode === "standalone" ||
+    (document.body && document.body.dataset.standalone === "true");
   const isDebug = new URLSearchParams(window.location.search).get("debug") === "1";
+
+  function makeSvg(className, pathD) {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", className);
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(svgNS, "path");
+    path.setAttribute("fill", "currentColor");
+    path.setAttribute("d", pathD);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function ensureWidgetDom() {
+    if (document.getElementById("sd-panel")) {
+      return;
+    }
+
+    const launcherBtn = document.createElement("button");
+    launcherBtn.id = "sd-launcher";
+    launcherBtn.className = "sd-launcher";
+    launcherBtn.type = "button";
+    launcherBtn.setAttribute("aria-label", "Open ShopDemo Support chat");
+    launcherBtn.setAttribute("aria-expanded", "false");
+    launcherBtn.setAttribute("aria-controls", "sd-panel");
+    launcherBtn.appendChild(
+      makeSvg(
+        "sd-icon",
+        "M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Zm0 14H5.17L4 17.17V4h16v12Z"
+      )
+    );
+    const dot = document.createElement("span");
+    dot.className = "sd-launcher-dot";
+    dot.setAttribute("aria-hidden", "true");
+    launcherBtn.appendChild(dot);
+
+    const panelSection = document.createElement("section");
+    panelSection.id = "sd-panel";
+    panelSection.className = "sd-panel";
+    panelSection.setAttribute("role", "dialog");
+    panelSection.setAttribute("aria-modal", "true");
+    panelSection.setAttribute("aria-labelledby", "sd-title");
+    panelSection.hidden = true;
+
+    const header = document.createElement("header");
+    header.className = "sd-header";
+
+    const titleGroup = document.createElement("div");
+    titleGroup.className = "sd-header-title-group";
+    const titleH2 = document.createElement("h2");
+    titleH2.id = "sd-title";
+    titleH2.className = "sd-title";
+    titleH2.textContent = "ShopDemo Support";
+    const badge = document.createElement("span");
+    badge.className = "sd-ai-badge";
+    badge.textContent = "AI assistant";
+    titleGroup.appendChild(titleH2);
+    titleGroup.appendChild(badge);
+
+    const actions = document.createElement("div");
+    actions.className = "sd-header-actions";
+    const newBtn = document.createElement("button");
+    newBtn.id = "sd-new-chat";
+    newBtn.className = "sd-header-btn";
+    newBtn.type = "button";
+    newBtn.appendChild(
+      makeSvg(
+        "sd-icon-sm",
+        "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"
+      )
+    );
+    const newSpan = document.createElement("span");
+    newSpan.textContent = "New chat";
+    newBtn.appendChild(newSpan);
+
+    const closeBtnEl = document.createElement("button");
+    closeBtnEl.id = "sd-close";
+    closeBtnEl.className = "sd-header-btn sd-close-btn";
+    closeBtnEl.type = "button";
+    closeBtnEl.setAttribute("aria-label", "Close chat");
+    closeBtnEl.appendChild(
+      makeSvg(
+        "sd-icon-sm",
+        "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"
+      )
+    );
+
+    actions.appendChild(newBtn);
+    actions.appendChild(closeBtnEl);
+    header.appendChild(titleGroup);
+    header.appendChild(actions);
+
+    const bodyWrap = document.createElement("div");
+    bodyWrap.className = "sd-body-wrap";
+
+    const msgLog = document.createElement("div");
+    msgLog.id = "sd-messages";
+    msgLog.className = "sd-messages";
+    msgLog.setAttribute("role", "log");
+    msgLog.setAttribute("aria-live", "polite");
+    msgLog.setAttribute("aria-relevant", "additions");
+
+    const privOverlay = document.createElement("div");
+    privOverlay.id = "sd-privacy";
+    privOverlay.className = "sd-privacy-overlay";
+    privOverlay.setAttribute("role", "dialog");
+    privOverlay.setAttribute("aria-modal", "true");
+    privOverlay.setAttribute("aria-labelledby", "privacy-notice-title");
+    privOverlay.hidden = true;
+
+    const privCard = document.createElement("div");
+    privCard.className = "sd-privacy-card";
+
+    const privHeader = document.createElement("div");
+    privHeader.className = "sd-privacy-header";
+    privHeader.appendChild(
+      makeSvg(
+        "sd-icon-shield",
+        "M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4Zm-1.4 14.5-3.6-3.6 1.41-1.41 2.19 2.18 4.99-4.99 1.41 1.41-6.4 6.41Z"
+      )
+    );
+    const privTextWrap = document.createElement("div");
+    const privTitle = document.createElement("h3");
+    privTitle.id = "privacy-notice-title";
+    privTitle.className = "sd-privacy-title";
+    privTitle.textContent = "Before we start";
+    const privP = document.createElement("p");
+    privP.className = "sd-privacy-text";
+    privP.textContent =
+      "Your messages are processed by an AI service to answer your questions. Don't share payment details here.";
+    privTextWrap.appendChild(privTitle);
+    privTextWrap.appendChild(privP);
+    privHeader.appendChild(privTextWrap);
+
+    const privActions = document.createElement("div");
+    privActions.className = "sd-privacy-actions";
+    const privLink = document.createElement("a");
+    privLink.className = "sd-link";
+    privLink.href = "/privacy";
+    privLink.target = "_blank";
+    privLink.rel = "noopener noreferrer";
+    privLink.textContent = "Privacy policy";
+    const privOk = document.createElement("button");
+    privOk.id = "sd-privacy-ok";
+    privOk.className = "sd-btn-primary";
+    privOk.type = "button";
+    privOk.textContent = "Got it";
+    privActions.appendChild(privLink);
+    privActions.appendChild(privOk);
+
+    privCard.appendChild(privHeader);
+    privCard.appendChild(privActions);
+    privOverlay.appendChild(privCard);
+
+    bodyWrap.appendChild(msgLog);
+    bodyWrap.appendChild(privOverlay);
+
+    const formEl = document.createElement("form");
+    formEl.id = "sd-form";
+    formEl.className = "sd-form";
+    formEl.noValidate = true;
+
+    const formRow = document.createElement("div");
+    formRow.className = "sd-form-row";
+    const lbl = document.createElement("label");
+    lbl.setAttribute("for", "sd-input");
+    lbl.className = "sd-sr-only";
+    lbl.textContent = "Ask about orders, returns, shipping";
+    const ta = document.createElement("textarea");
+    ta.id = "sd-input";
+    ta.className = "sd-input";
+    ta.rows = 1;
+    ta.maxLength = MAX_LEN;
+    ta.placeholder = "Ask about orders, returns, shipping...";
+    const sendB = document.createElement("button");
+    sendB.id = "sd-send";
+    sendB.className = "sd-send";
+    sendB.type = "submit";
+    sendB.textContent = "Send";
+    formRow.appendChild(lbl);
+    formRow.appendChild(ta);
+    formRow.appendChild(sendB);
+
+    const cnt = document.createElement("div");
+    cnt.id = "sd-counter";
+    cnt.className = "sd-counter";
+    cnt.hidden = true;
+    cnt.textContent = "0 / 2,000";
+
+    formEl.appendChild(formRow);
+    formEl.appendChild(cnt);
+
+    const footerEl = document.createElement("footer");
+    footerEl.className = "sd-footer";
+    const talkLink = document.createElement("a");
+    talkLink.className = "sd-link sd-footer-link";
+    talkLink.href = SUPPORT_HREF;
+    talkLink.textContent = "Talk to a person";
+    const hoursSpan = document.createElement("span");
+    hoursSpan.className = "sd-hours";
+    hoursSpan.textContent = "9 AM – 9 PM IST";
+    footerEl.appendChild(talkLink);
+    footerEl.appendChild(hoursSpan);
+
+    panelSection.appendChild(header);
+    panelSection.appendChild(bodyWrap);
+    panelSection.appendChild(formEl);
+    panelSection.appendChild(footerEl);
+
+    document.body.appendChild(launcherBtn);
+    document.body.appendChild(panelSection);
+  }
+
+  ensureWidgetDom();
 
   const launcher = document.getElementById("sd-launcher");
   const panel = document.getElementById("sd-panel");
@@ -83,6 +304,37 @@
     if (lastIndex < text.length) {
       container.appendChild(document.createTextNode(text.slice(lastIndex)));
     }
+  }
+
+  function renderSourcesLine(sources) {
+    const srcEl = document.createElement("div");
+    srcEl.className = "sd-sources";
+    srcEl.appendChild(document.createTextNode("Sources: "));
+
+    sources.forEach((s, idx) => {
+      if (idx > 0) {
+        srcEl.appendChild(document.createTextNode(", "));
+      }
+      if (s.type === "order") {
+        const a = document.createElement("a");
+        a.className = "sd-source-link";
+        a.href = `/orders/${encodeURIComponent(s.id)}`;
+        a.textContent = `order ${s.id}`;
+        srcEl.appendChild(a);
+      } else if (s.type === "product") {
+        const a = document.createElement("a");
+        a.className = "sd-source-link";
+        a.href = `/product/${encodeURIComponent(s.id)}`;
+        a.textContent = `product ${s.id}`;
+        srcEl.appendChild(a);
+      } else {
+        const span = document.createElement("span");
+        span.textContent = `${s.type} ${s.id}`;
+        srcEl.appendChild(span);
+      }
+    });
+
+    return srcEl;
   }
 
   function createActionsRow(actions) {
@@ -157,11 +409,7 @@
     turn.appendChild(body);
 
     if (Array.isArray(options.sources) && options.sources.length > 0) {
-      const srcEl = document.createElement("div");
-      srcEl.className = "sd-sources";
-      srcEl.textContent =
-        "Sources: " + options.sources.map((s) => `${s.type} ${s.id}`).join(", ");
-      turn.appendChild(srcEl);
+      turn.appendChild(renderSourcesLine(options.sources));
     }
 
     if (isDebug && Array.isArray(options.toolsUsed) && options.toolsUsed.length > 0) {
