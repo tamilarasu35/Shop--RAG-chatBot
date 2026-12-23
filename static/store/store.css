@@ -1,7 +1,16 @@
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  background: var(--store-bg);
+  color: var(--store-text);
+}
+
 .store-header {
-  background: var(--header);
-  color: var(--on-header);
-  border-bottom: 1px solid var(--border);
+  background: var(--store-header);
+  color: var(--store-on-header);
+  border-bottom: 1px solid var(--store-border);
   padding: 16px 24px;
 }
 
@@ -28,14 +37,14 @@
   font-size: 24px;
   line-height: 1.2;
   font-weight: 700;
-  color: var(--on-header);
+  color: var(--store-on-header);
   text-decoration: none;
 }
 
 .store-subtitle {
   font-size: var(--text-label);
   line-height: 20px;
-  color: var(--on-header-accent);
+  color: var(--store-on-header-accent);
 }
 
 .store-nav {
@@ -52,21 +61,21 @@
   border-radius: 8px;
   font-size: var(--text-label);
   font-weight: 600;
-  color: var(--on-header);
+  color: var(--store-on-header);
   text-decoration: none;
 }
 
 .store-nav-link:hover {
-  background: var(--header-hover);
+  background: var(--store-header-hover);
 }
 
 .store-nav-link[aria-current="page"] {
-  background: var(--accent);
-  color: var(--text);
+  background: var(--store-accent);
+  color: var(--store-text);
 }
 
 .store-nav-link:focus-visible {
-  outline: var(--focus-ring-inverse);
+  outline: var(--store-focus-ring-inverse);
   outline-offset: 2px;
 }
 
@@ -76,20 +85,24 @@
   padding: 24px 16px 88px;
 }
 
+.store-main a.sd-source-link {
+  color: var(--store-primary);
+}
+
 .store-page-title {
   margin: 0 0 8px;
   font-family: var(--font-display);
   font-size: var(--text-title-lg);
   line-height: var(--lh-title-lg);
   font-weight: 700;
-  color: var(--text);
+  color: var(--store-text);
 }
 
 .store-lead {
   margin: 0 0 20px;
   font-size: var(--text-body);
   line-height: var(--lh-body);
-  color: var(--muted);
+  color: var(--store-muted);
 }
 
 .store-search-form {
@@ -104,17 +117,17 @@
   min-width: 220px;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--store-border);
   border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
+  background: var(--store-surface);
+  color: var(--store-text);
   font-family: inherit;
   font-size: var(--text-body);
   line-height: var(--lh-body);
 }
 
 .store-input:focus {
-  outline: var(--focus-ring);
+  outline: var(--store-focus-ring);
   outline-offset: 2px;
 }
 
@@ -124,8 +137,8 @@
   padding: 0 18px;
   border: 0;
   border-radius: 10px;
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--store-primary);
+  color: var(--store-on-primary);
   font-size: var(--text-label);
   font-weight: 600;
   cursor: pointer;
@@ -136,17 +149,22 @@
 }
 
 .store-btn:hover {
-  background: var(--primary-hover);
+  background: var(--store-primary-hover);
+}
+
+.store-btn:focus-visible {
+  outline: var(--store-focus-ring);
+  outline-offset: 2px;
 }
 
 .store-btn-outline {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--primary);
+  border: 1px solid var(--store-border);
+  background: var(--store-surface);
+  color: var(--store-primary);
 }
 
 .store-btn-outline:hover {
-  background: var(--user-bg);
+  background: var(--store-surface-subtle);
 }
 
 .store-grid {
@@ -162,8 +180,8 @@
 }
 
 .store-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--store-surface);
+  border: 1px solid var(--store-border);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -177,19 +195,19 @@
   font-size: var(--text-title-md);
   line-height: var(--lh-title-md);
   font-weight: 600;
-  color: var(--text);
+  color: var(--store-text);
 }
 
 .store-meta {
   font-size: var(--text-meta);
   line-height: 18px;
-  color: var(--muted);
+  color: var(--store-muted);
 }
 
 .store-price {
   font-size: 16px;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--store-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -203,19 +221,25 @@
   width: fit-content;
 }
 
+.store-badge-new,
 .store-badge-ok {
-  background: var(--accent);
-  color: var(--text);
+  background: var(--store-accent);
+  color: var(--store-text);
+}
+
+.store-badge-low {
+  background: var(--store-primary);
+  color: var(--store-on-header);
 }
 
 .store-badge-warn {
-  background: var(--warning-bg);
-  color: var(--warning-text);
+  background: var(--store-warn-bg);
+  color: var(--store-warn-text);
 }
 
 .store-badge-err {
-  background: var(--error-bg);
-  color: var(--error-text);
+  background: var(--store-err-bg);
+  color: var(--store-err-text);
 }
 
 .store-sizes {
@@ -228,7 +252,7 @@
 }
 
 .store-size-item {
-  border: 1px solid var(--border);
+  border: 1px solid var(--store-border);
   border-radius: 8px;
   padding: 6px 12px;
   font-size: 14px;
@@ -255,8 +279,8 @@
 
 .store-record {
   margin-top: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--store-surface);
+  border: 1px solid var(--store-border);
   border-radius: 10px;
   padding: 12px 16px;
 }
@@ -267,7 +291,7 @@
   align-items: center;
   font-size: var(--text-label);
   font-weight: 600;
-  color: var(--primary);
+  color: var(--store-primary);
   cursor: pointer;
 }
 
@@ -279,7 +303,7 @@ code {
 .store-record pre {
   margin: 8px 0 0;
   padding: 12px;
-  background: var(--bg);
+  background: var(--store-surface-subtle);
   border-radius: 8px;
   overflow-x: auto;
   font-size: 13px;
