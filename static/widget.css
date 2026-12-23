@@ -367,6 +367,12 @@ body.sd-standalone .sd-close-btn {
   overflow-wrap: anywhere;
 }
 
+.sd-source-link {
+  color: var(--sd-heading-green);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .sd-msg-actions {
   margin-top: 8px;
   display: flex;
