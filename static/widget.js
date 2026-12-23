@@ -12,21 +12,156 @@
   ];
   const MAX_LEN = 2000;
   const COUNTER_THRESHOLD = 1600;
+  const MAX_VISIBLE_SOURCES = 3;
+  const INDIC_RE = /[\u0B80-\u0BFF\u0900-\u097F]/;
+
+  function renderPlainWithLinks(parent, text, doc) {
+    const tokenRe = /(!?\[[^\]\n]*\]\([^)\n]*\))|(https:\/\/[^\s<>()]+)|\b((?:SD|P)-\d+|DX\d{6,})\b/g;
+    let lastIndex = 0;
+    let match = tokenRe.exec(text);
+
+    while (match !== null) {
+      if (match.index > lastIndex) {
+        parent.appendChild(doc.createTextNode(text.slice(lastIndex, match.index)));
+      }
+      if (match[1]) {
+        // Markdown links/images stay plain text per renderer rules.
+        parent.appendChild(doc.createTextNode(match[1]));
+      } else if (match[2]) {
+        const link = doc.createElement("a");
+        link.href = match[2];
+        link.textContent = match[2];
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.className = "sd-link";
+        parent.appendChild(link);
+      } else if (match[3]) {
+        const code = doc.createElement("code");
+        code.className = "sd-mono";
+        code.textContent = match[3];
+        parent.appendChild(code);
+      }
+      lastIndex = match.index + match[0].length;
+      match = tokenRe.exec(text);
+    }
+
+    if (lastIndex < text.length) {
+      parent.appendChild(doc.createTextNode(text.slice(lastIndex)));
+    }
+  }
+
+  function renderInlineFormatting(parent, text, doc) {
+    const inlineRe = /(!?\[[^\]\n]*\]\([^)\n]*\))|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g;
+    let lastIndex = 0;
+    let match = inlineRe.exec(text);
+
+    while (match !== null) {
+      if (match.index > lastIndex) {
+        renderPlainWithLinks(parent, text.slice(lastIndex, match.index), doc);
+      }
+      if (match[1]) {
+        parent.appendChild(doc.createTextNode(match[1]));
+      } else if (match[2] !== undefined) {
+        const strong = doc.createElement("strong");
+        renderPlainWithLinks(strong, match[2], doc);
+        parent.appendChild(strong);
+      } else if (match[3] !== undefined) {
+        const em = doc.createElement("em");
+        renderPlainWithLinks(em, match[3], doc);
+        parent.appendChild(em);
+      }
+      lastIndex = match.index + match[0].length;
+      match = inlineRe.exec(text);
+    }
+
+    if (lastIndex < text.length) {
+      renderPlainWithLinks(parent, text.slice(lastIndex), doc);
+    }
+  }
+
+  function renderFormattedReply(container, rawText, docArg) {
+    const doc = docArg || (typeof document !== "undefined" ? document : null);
+    if (!doc || !container) {
+      return;
+    }
+    const text = String(rawText || "").replace(/\r\n/g, "\n");
+    const lines = text.split("\n");
+    let paragraphLines = [];
+    let currentList = null;
+
+    function flushParagraph() {
+      if (paragraphLines.length === 0) {
+        return;
+      }
+      const p = doc.createElement("p");
+      paragraphLines.forEach((line, idx) => {
+        if (idx > 0) {
+          p.appendChild(doc.createElement("br"));
+        }
+        renderInlineFormatting(p, line, doc);
+      });
+      container.appendChild(p);
+      paragraphLines = [];
+    }
+
+    function flushList() {
+      currentList = null;
+    }
+
+    lines.forEach((line) => {
+      const bulletMatch = /^\s*[-*]\s+(.*)$/.exec(line);
+      if (line.trim() === "") {
+        flushParagraph();
+        flushList();
+      } else if (bulletMatch) {
+        flushParagraph();
+        if (!currentList) {
+          currentList = doc.createElement("ul");
+          container.appendChild(currentList);
+        }
+        const li = doc.createElement("li");
+        renderInlineFormatting(li, bulletMatch[1], doc);
+        currentList.appendChild(li);
+      } else {
+        flushList();
+        paragraphLines.push(line);
+      }
+    });
+
+    flushParagraph();
+    flushList();
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { renderFormattedReply };
+  }
+
+  if (typeof document === "undefined" || !document.body) {
+    return;
+  }
+
+  window.ShopDemoWidget = { renderFormattedReply };
 
   const scriptEl = document.currentScript;
   const scriptMode = scriptEl && scriptEl.dataset ? scriptEl.dataset.mode : "";
-  const bodyMode = document.body && document.body.dataset ? document.body.dataset.mode : "";
+  const bodyMode = document.body.dataset ? document.body.dataset.mode : "";
   const isStandalone =
     bodyMode === "standalone" ||
     scriptMode === "standalone" ||
-    (document.body && document.body.dataset.standalone === "true");
+    document.body.dataset.standalone === "true";
+
+  const rawChatTheme =
+    (scriptEl && scriptEl.dataset && scriptEl.dataset.chatTheme) ||
+    (document.body.dataset && document.body.dataset.chatTheme) ||
+    "default";
+  const chatTheme = rawChatTheme === "whatsapp" ? "whatsapp" : "default";
   const isDebug = new URLSearchParams(window.location.search).get("debug") === "1";
 
-  function makeSvg(className, pathD) {
+  function makeSvg(className, pathD, viewBox = "0 0 24 24") {
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("class", className);
-    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("viewBox", viewBox);
     svg.setAttribute("aria-hidden", "true");
     const path = document.createElementNS(svgNS, "path");
     path.setAttribute("fill", "currentColor");
@@ -61,6 +196,7 @@
     const panelSection = document.createElement("section");
     panelSection.id = "sd-panel";
     panelSection.className = "sd-panel";
+    panelSection.setAttribute("data-chat-theme", chatTheme);
     panelSection.setAttribute("role", "dialog");
     panelSection.setAttribute("aria-modal", "true");
     panelSection.setAttribute("aria-labelledby", "sd-title");
@@ -200,7 +336,12 @@
     sendB.id = "sd-send";
     sendB.className = "sd-send";
     sendB.type = "submit";
-    sendB.textContent = "Send";
+    sendB.setAttribute("aria-label", "Send");
+    const sendLbl = document.createElement("span");
+    sendLbl.className = "sd-send-label";
+    sendLbl.textContent = "Send";
+    sendB.appendChild(sendLbl);
+    sendB.appendChild(makeSvg("sd-send-icon", "M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"));
     formRow.appendChild(lbl);
     formRow.appendChild(ta);
     formRow.appendChild(sendB);
@@ -248,6 +389,9 @@
   const input = document.getElementById("sd-input");
   const counterEl = document.getElementById("sd-counter");
   const sendBtn = document.getElementById("sd-send");
+  const sendLabel = sendBtn ? sendBtn.querySelector(".sd-send-label") : null;
+
+  panel.setAttribute("data-chat-theme", chatTheme);
 
   let history = [];
   let isWaiting = false;
@@ -281,58 +425,45 @@
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
-  function appendSafeTextWithLinks(container, text) {
-    const urlPattern = /(https:\/\/[^\s<>()]+)/g;
-    let lastIndex = 0;
-    let match = urlPattern.exec(text);
-
-    while (match !== null) {
-      if (match.index > lastIndex) {
-        container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
-      }
-      const link = document.createElement("a");
-      link.href = match[1];
-      link.textContent = match[1];
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.className = "sd-link";
-      container.appendChild(link);
-      lastIndex = match.index + match[1].length;
-      match = urlPattern.exec(text);
-    }
-
-    if (lastIndex < text.length) {
-      container.appendChild(document.createTextNode(text.slice(lastIndex)));
-    }
+  function formatTimestamp() {
+    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
 
   function renderSourcesLine(sources) {
     const srcEl = document.createElement("div");
     srcEl.className = "sd-sources";
-    srcEl.appendChild(document.createTextNode("Sources: "));
+    const labelSpan = document.createElement("span");
+    labelSpan.textContent = "Sources:";
+    srcEl.appendChild(labelSpan);
 
-    sources.forEach((s, idx) => {
-      if (idx > 0) {
-        srcEl.appendChild(document.createTextNode(", "));
-      }
+    const visible = sources.slice(0, MAX_VISIBLE_SOURCES);
+    visible.forEach((s) => {
       if (s.type === "order") {
         const a = document.createElement("a");
-        a.className = "sd-source-link";
+        a.className = "sd-source-chip sd-source-link sd-mono";
         a.href = `/orders/${encodeURIComponent(s.id)}`;
         a.textContent = `order ${s.id}`;
         srcEl.appendChild(a);
       } else if (s.type === "product") {
         const a = document.createElement("a");
-        a.className = "sd-source-link";
+        a.className = "sd-source-chip sd-source-link sd-mono";
         a.href = `/product/${encodeURIComponent(s.id)}`;
         a.textContent = `product ${s.id}`;
         srcEl.appendChild(a);
       } else {
         const span = document.createElement("span");
+        span.className = "sd-source-chip";
         span.textContent = `${s.type} ${s.id}`;
         srcEl.appendChild(span);
       }
     });
+
+    if (sources.length > MAX_VISIBLE_SOURCES) {
+      const more = document.createElement("span");
+      more.className = "sd-source-more";
+      more.textContent = `+${sources.length - MAX_VISIBLE_SOURCES} more`;
+      srcEl.appendChild(more);
+    }
 
     return srcEl;
   }
@@ -384,7 +515,7 @@
       body.textContent = text;
     } else if (kind === "bot") {
       body.className = "sd-bubble sd-bubble-bot";
-      appendSafeTextWithLinks(body, text);
+      renderFormattedReply(body, text, document);
     } else if (kind === "auth") {
       body.className = "sd-banner-auth";
       body.setAttribute("role", "region");
@@ -402,11 +533,33 @@
       body.textContent = text;
     }
 
+    if (INDIC_RE.test(text)) {
+      body.classList.add("sd-indic");
+    }
+
     if (Array.isArray(options.actions) && options.actions.length > 0) {
       body.appendChild(createActionsRow(options.actions));
     }
 
     turn.appendChild(body);
+
+    if (kind === "user" || kind === "bot") {
+      const meta = document.createElement("div");
+      meta.className = "sd-msg-meta";
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "sd-msg-time";
+      timeSpan.textContent = formatTimestamp();
+      meta.appendChild(timeSpan);
+      if (kind === "user") {
+        meta.appendChild(
+          makeSvg(
+            "sd-ticks",
+            "M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z"
+          )
+        );
+      }
+      turn.appendChild(meta);
+    }
 
     if (Array.isArray(options.sources) && options.sources.length > 0) {
       turn.appendChild(renderSourcesLine(options.sources));
@@ -493,25 +646,34 @@
     }
   }
 
+  function setSendLabel(labelText) {
+    sendBtn.setAttribute("aria-label", labelText);
+    if (sendLabel) {
+      sendLabel.textContent = labelText;
+    } else {
+      sendBtn.textContent = labelText;
+    }
+  }
+
   function startRateLimitCooldown(seconds) {
     if (rateLimitInterval) {
       window.clearInterval(rateLimitInterval);
     }
     let remaining = Math.max(1, Math.ceil(Number(seconds) || 1));
     sendBtn.disabled = true;
-    sendBtn.textContent = `Wait ${remaining}s`;
+    setSendLabel(`Wait ${remaining}s`);
 
     rateLimitInterval = window.setInterval(() => {
       remaining -= 1;
       if (remaining <= 0) {
         window.clearInterval(rateLimitInterval);
         rateLimitInterval = null;
-        sendBtn.textContent = "Send";
+        setSendLabel("Send");
         if (!isWaiting) {
           sendBtn.disabled = false;
         }
       } else {
-        sendBtn.textContent = `Wait ${remaining}s`;
+        setSendLabel(`Wait ${remaining}s`);
       }
     }, 1000);
   }
