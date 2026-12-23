@@ -23,9 +23,12 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-body);
   line-height: var(--lh-body);
-  color: var(--text);
-  background: var(--bg);
   -webkit-font-smoothing: antialiased;
+}
+
+body.sd-standalone {
+  color: var(--chat-text);
+  background: var(--chat-input);
 }
 
 button,
@@ -34,10 +37,11 @@ textarea {
   font-family: inherit;
 }
 
-button:focus-visible,
-a:focus-visible,
-textarea:focus-visible {
-  outline: var(--focus-ring);
+.sd-panel button:focus-visible,
+.sd-panel a:focus-visible,
+.sd-panel textarea:focus-visible,
+.sd-launcher:focus-visible {
+  outline: var(--chat-focus-ring);
   outline-offset: 2px;
 }
 
@@ -65,7 +69,7 @@ textarea:focus-visible {
 .sd-icon-shield {
   width: 22px;
   height: 22px;
-  color: var(--primary);
+  color: var(--chat-header);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -100,14 +104,14 @@ body:not(.sd-standalone) .sd-standalone-header {
   line-height: var(--lh-title-lg);
   letter-spacing: -0.25px;
   font-weight: 700;
-  color: var(--text);
+  color: var(--chat-header);
 }
 
 .sd-brand-subtitle {
   margin: 0;
   font-size: var(--text-body);
   line-height: var(--lh-body);
-  color: var(--muted);
+  color: var(--chat-label);
 }
 
 .sd-standalone-main {
@@ -125,18 +129,18 @@ body:not(.sd-standalone) .sd-standalone-header {
   height: 56px;
   border: 0;
   border-radius: 9999px;
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--chat-header);
+  color: var(--chat-header-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--chat-shadow-md);
   transition: background-color 120ms ease-out;
 }
 
 .sd-launcher:hover {
-  background: var(--primary-hover);
+  background: var(--chat-header-hover);
 }
 
 .sd-launcher-dot {
@@ -146,8 +150,8 @@ body:not(.sd-standalone) .sd-standalone-header {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  background: var(--accent);
-  border: 2px solid var(--surface);
+  background: var(--chat-send);
+  border: 2px solid var(--chat-in);
 }
 
 body.sd-standalone .sd-launcher {
@@ -162,13 +166,14 @@ body.sd-standalone .sd-launcher {
   width: 420px;
   height: 560px;
   max-height: calc(100dvh - 32px);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--chat-in);
+  border: 1px solid var(--chat-border);
   border-radius: 12px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--chat-shadow-lg);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  color: var(--chat-text);
 }
 
 body.sd-standalone .sd-panel {
@@ -176,22 +181,18 @@ body.sd-standalone .sd-panel {
   width: 100%;
   max-width: 420px;
   height: 560px;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--chat-shadow-md);
 }
 
 .sd-header {
-  background: var(--header);
-  color: var(--on-header);
+  background: var(--chat-header);
+  color: var(--chat-header-text);
   padding: 8px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-shrink: 0;
-}
-
-.sd-panel[data-chat-theme="whatsapp"] .sd-header {
-  background: var(--chat-header);
 }
 
 .sd-header-title-group {
@@ -204,14 +205,14 @@ body.sd-standalone .sd-panel {
   font-size: 16px;
   line-height: 24px;
   font-weight: 600;
-  color: var(--on-header);
+  color: var(--chat-header-text);
 }
 
 .sd-ai-badge {
   font-size: var(--text-meta);
   line-height: 16px;
   font-weight: 500;
-  color: var(--on-header-accent);
+  color: var(--chat-header-text);
 }
 
 .sd-header-actions {
@@ -227,7 +228,7 @@ body.sd-standalone .sd-panel {
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: var(--on-header);
+  color: var(--chat-header-text);
   font-size: var(--text-label);
   font-weight: 600;
   display: inline-flex;
@@ -239,15 +240,11 @@ body.sd-standalone .sd-panel {
 }
 
 .sd-header-btn:hover {
-  background: var(--header-hover);
-}
-
-.sd-panel[data-chat-theme="whatsapp"] .sd-header-btn:hover {
   background: var(--chat-header-hover);
 }
 
 .sd-header-btn:focus-visible {
-  outline: var(--focus-ring-inverse);
+  outline: var(--chat-focus-ring-inverse);
   outline-offset: 2px;
 }
 
@@ -261,10 +258,6 @@ body.sd-standalone .sd-close-btn {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-}
-
-.sd-panel[data-chat-theme="whatsapp"] .sd-body-wrap {
   background: var(--chat-bg);
 }
 
@@ -303,15 +296,15 @@ body.sd-standalone .sd-close-btn {
   font-size: var(--text-meta);
   line-height: 16px;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--chat-label);
 }
 
 .sd-bubble {
-  border-radius: 10px;
   padding: 8px 12px;
   overflow-wrap: anywhere;
   font-size: var(--text-body);
   line-height: var(--lh-body);
+  box-shadow: var(--chat-shadow-sm);
 }
 
 .sd-bubble p {
@@ -336,68 +329,45 @@ body.sd-standalone .sd-close-btn {
 
 .sd-bubble-user {
   white-space: pre-wrap;
-  background: var(--user-bg);
-  color: var(--user-text);
-  border: 1px solid var(--border);
+  background: var(--chat-out);
+  color: var(--chat-text);
+  border-radius: 10px 10px 2px 10px;
 }
 
 .sd-bubble-bot {
-  background: var(--bot-bg);
-  color: var(--bot-text);
-  border: 1px solid var(--border);
-}
-
-.sd-panel[data-chat-theme="whatsapp"] .sd-bubble-user {
-  background: var(--chat-out);
-  color: var(--user-text);
-  border: 0;
-  box-shadow: var(--shadow-sm);
-}
-
-.sd-panel[data-chat-theme="whatsapp"] .sd-bubble-bot {
   background: var(--chat-in);
-  color: var(--bot-text);
-  border: 0;
-  box-shadow: var(--shadow-sm);
+  color: var(--chat-text);
+  border-radius: 10px 10px 10px 2px;
 }
 
 .sd-msg-meta {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: var(--text-meta);
   line-height: 16px;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--chat-time);
+  background: var(--chat-in);
+  padding: 1px 8px;
+  border-radius: 9999px;
   font-variant-numeric: tabular-nums;
 }
 
-.sd-panel[data-chat-theme="whatsapp"] .sd-msg-meta {
-  display: inline-flex;
-  background: var(--chat-in);
-  color: var(--chat-time);
-  padding: 1px 8px;
-  border-radius: 9999px;
-}
-
 .sd-ticks {
-  display: none;
+  display: inline-block;
   width: 15px;
   height: 15px;
   color: var(--chat-tick);
   flex-shrink: 0;
 }
 
-.sd-panel[data-chat-theme="whatsapp"] .sd-ticks {
-  display: inline-block;
-}
-
 .sd-banner-error {
   padding: 12px;
   border-radius: 10px;
-  background: var(--error-bg);
-  color: var(--error-text);
-  border: 1px solid var(--error-border);
+  background: var(--chat-error-bg);
+  color: var(--chat-error-text);
+  border: 1px solid var(--chat-error-border);
   font-size: 14px;
   line-height: 22px;
 }
@@ -405,9 +375,9 @@ body.sd-standalone .sd-close-btn {
 .sd-banner-auth {
   padding: 12px;
   border-radius: 10px;
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
+  background: var(--chat-in);
+  color: var(--chat-text);
+  border: 1px solid var(--chat-border);
   font-size: 14px;
   line-height: 22px;
 }
@@ -415,9 +385,9 @@ body.sd-standalone .sd-close-btn {
 .sd-banner-warn {
   padding: 12px;
   border-radius: 10px;
-  background: var(--warning-bg);
-  color: var(--warning-text);
-  border: 1px solid var(--warning-border);
+  background: var(--chat-warn-bg);
+  color: var(--chat-warn-text);
+  border: 1px solid var(--chat-warn-border);
   font-size: 14px;
   line-height: 22px;
 }
@@ -429,14 +399,14 @@ body.sd-standalone .sd-close-btn {
   gap: 6px;
   font-size: var(--text-meta);
   line-height: 16px;
-  color: var(--muted);
+  color: var(--chat-label);
   overflow-wrap: anywhere;
 }
 
 .sd-debug {
   font-size: var(--text-meta);
   line-height: 16px;
-  color: var(--muted);
+  color: var(--chat-label);
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
 }
@@ -446,22 +416,22 @@ body.sd-standalone .sd-close-btn {
   align-items: center;
   padding: 2px 8px;
   border-radius: 9999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--primary);
+  border: 1px solid var(--chat-border);
+  background: var(--chat-in);
+  color: var(--chat-link);
   font-size: var(--text-meta);
   font-weight: 600;
   text-decoration: none;
 }
 
 .sd-source-link {
-  color: var(--primary);
+  color: var(--chat-link);
   font-weight: 600;
   text-decoration: underline;
 }
 
 .sd-source-chip.sd-source-link:hover {
-  background: var(--user-bg);
+  background: var(--chat-input);
 }
 
 .sd-source-more {
@@ -469,8 +439,9 @@ body.sd-standalone .sd-close-btn {
   align-items: center;
   padding: 2px 8px;
   border-radius: 9999px;
-  background: var(--accent);
-  color: var(--text);
+  border: 1px solid var(--chat-border);
+  background: var(--chat-in);
+  color: var(--chat-text);
   font-size: var(--text-meta);
   font-weight: 600;
 }
@@ -499,15 +470,15 @@ body.sd-standalone .sd-close-btn {
 
 .sd-action-btn-danger {
   border: 0;
-  background: var(--error);
-  color: var(--on-error);
+  background: var(--chat-error);
+  color: var(--chat-on-error);
 }
 
 .sd-action-btn-outline,
 .sd-action-link {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--primary);
+  border: 1px solid var(--chat-border);
+  background: var(--chat-in);
+  color: var(--chat-link);
 }
 
 .sd-suggestions {
@@ -524,9 +495,9 @@ body.sd-standalone .sd-close-btn {
   min-height: 44px;
   padding: 8px 16px;
   border-radius: 9999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--primary);
+  border: 1px solid var(--chat-border);
+  background: var(--chat-in);
+  color: var(--chat-link);
   font-size: var(--text-label);
   line-height: 20px;
   font-weight: 600;
@@ -536,7 +507,7 @@ body.sd-standalone .sd-close-btn {
 }
 
 .sd-chip:hover {
-  background: var(--user-bg);
+  background: var(--chat-out);
 }
 
 .sd-typing-bubble {
@@ -544,21 +515,16 @@ body.sd-standalone .sd-close-btn {
   align-items: center;
   gap: 4px;
   padding: 12px 16px;
-  border-radius: 10px;
-  background: var(--bot-bg);
-  border: 1px solid var(--border);
-}
-
-.sd-panel[data-chat-theme="whatsapp"] .sd-typing-bubble {
+  border-radius: 10px 10px 10px 2px;
   background: var(--chat-in);
-  border: 0;
+  box-shadow: var(--chat-shadow-sm);
 }
 
 .sd-typing-dot {
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background: var(--muted);
+  background: var(--chat-label);
   animation: typingBounce 1.2s infinite ease-in-out;
 }
 
@@ -586,7 +552,7 @@ body.sd-standalone .sd-close-btn {
 .sd-privacy-overlay {
   position: absolute;
   inset: 0;
-  background: var(--overlay);
+  background: var(--chat-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -596,11 +562,11 @@ body.sd-standalone .sd-close-btn {
 
 .sd-privacy-card {
   width: 100%;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--chat-in);
+  border: 1px solid var(--chat-border);
   border-radius: 12px;
   padding: 16px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--chat-shadow-lg);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -617,14 +583,14 @@ body.sd-standalone .sd-close-btn {
   font-size: 16px;
   line-height: 24px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--chat-text);
 }
 
 .sd-privacy-text {
   margin: 4px 0 0;
   font-size: 14px;
   line-height: 22px;
-  color: var(--text);
+  color: var(--chat-text);
 }
 
 .sd-privacy-actions {
@@ -640,29 +606,25 @@ body.sd-standalone .sd-close-btn {
   padding: 0 24px;
   border: 0;
   border-radius: 10px;
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--chat-header);
+  color: var(--chat-header-text);
   font-size: var(--text-label);
   font-weight: 600;
   cursor: pointer;
 }
 
 .sd-btn-primary:hover {
-  background: var(--primary-hover);
+  background: var(--chat-header-hover);
 }
 
 .sd-form {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--chat-border);
   padding: 12px;
-  background: var(--surface);
+  background: var(--chat-input);
   display: flex;
   flex-direction: column;
   gap: 4px;
   flex-shrink: 0;
-}
-
-.sd-panel[data-chat-theme="whatsapp"] .sd-form {
-  background: var(--chat-input);
 }
 
 .sd-form-row {
@@ -675,51 +637,47 @@ body.sd-standalone .sd-close-btn {
   flex: 1;
   min-height: 44px;
   max-height: 120px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
+  padding: 10px 16px;
+  border: 1px solid var(--chat-border);
+  border-radius: 22px;
+  background: var(--chat-in);
+  color: var(--chat-text);
   font-size: var(--text-body);
   line-height: var(--lh-body);
   resize: none;
 }
 
-.sd-panel[data-chat-theme="whatsapp"] .sd-input {
-  border-radius: 22px;
-  padding: 10px 16px;
-}
-
 .sd-input::placeholder {
-  color: var(--muted);
+  color: var(--chat-label);
 }
 
 .sd-input:focus {
   outline: none;
-  border-color: var(--primary);
-  box-shadow: var(--focus-glow);
+  border-color: var(--chat-header);
+  box-shadow: var(--chat-focus-glow);
 }
 
 .sd-counter {
   font-size: var(--text-meta);
   line-height: 16px;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--chat-label);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .sd-send {
-  min-width: 64px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0;
   border: 0;
-  border-radius: 10px;
-  background: var(--primary);
-  color: var(--on-primary);
+  border-radius: 9999px;
+  background: var(--chat-send);
+  color: var(--chat-text);
   font-size: var(--text-label);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -728,48 +686,25 @@ body.sd-standalone .sd-close-btn {
 }
 
 .sd-send-icon {
-  display: none;
+  display: block;
   width: 20px;
   height: 20px;
 }
 
-.sd-panel[data-chat-theme="whatsapp"] .sd-send {
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 9999px;
-  background: var(--chat-send);
-  color: var(--text);
-}
-
-.sd-panel[data-chat-theme="whatsapp"] .sd-send-label {
-  display: none;
-}
-
-.sd-panel[data-chat-theme="whatsapp"] .sd-send-icon {
-  display: block;
-}
-
 .sd-send:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.sd-panel[data-chat-theme="whatsapp"] .sd-send:hover:not(:disabled) {
   background: var(--chat-send-hover);
 }
 
-.sd-send:disabled,
-.sd-panel[data-chat-theme="whatsapp"] .sd-send:disabled {
-  background: var(--disabled-bg);
-  color: var(--muted);
+.sd-send:disabled {
+  background: var(--chat-disabled-bg);
+  color: var(--chat-disabled-text);
   cursor: not-allowed;
 }
 
 .sd-footer {
   padding: 4px 16px;
-  background: var(--bg);
-  border-top: 1px solid var(--border);
+  background: var(--chat-in);
+  border-top: 1px solid var(--chat-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -778,7 +713,7 @@ body.sd-standalone .sd-close-btn {
 }
 
 .sd-link {
-  color: var(--primary);
+  color: var(--chat-link);
   font-weight: 600;
   text-decoration: underline;
   display: inline-flex;
@@ -801,7 +736,7 @@ body.sd-standalone .sd-close-btn {
   font-size: var(--text-meta);
   line-height: 16px;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--chat-label);
 }
 
 @media (max-width: 767px) and (min-width: 480px) {

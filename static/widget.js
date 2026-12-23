@@ -150,11 +150,6 @@
     scriptMode === "standalone" ||
     document.body.dataset.standalone === "true";
 
-  const rawChatTheme =
-    (scriptEl && scriptEl.dataset && scriptEl.dataset.chatTheme) ||
-    (document.body.dataset && document.body.dataset.chatTheme) ||
-    "default";
-  const chatTheme = rawChatTheme === "whatsapp" ? "whatsapp" : "default";
   const isDebug = new URLSearchParams(window.location.search).get("debug") === "1";
 
   function makeSvg(className, pathD, viewBox = "0 0 24 24") {
@@ -196,7 +191,6 @@
     const panelSection = document.createElement("section");
     panelSection.id = "sd-panel";
     panelSection.className = "sd-panel";
-    panelSection.setAttribute("data-chat-theme", chatTheme);
     panelSection.setAttribute("role", "dialog");
     panelSection.setAttribute("aria-modal", "true");
     panelSection.setAttribute("aria-labelledby", "sd-title");
@@ -338,7 +332,7 @@
     sendB.type = "submit";
     sendB.setAttribute("aria-label", "Send");
     const sendLbl = document.createElement("span");
-    sendLbl.className = "sd-send-label";
+    sendLbl.className = "sd-send-label sd-sr-only";
     sendLbl.textContent = "Send";
     sendB.appendChild(sendLbl);
     sendB.appendChild(makeSvg("sd-send-icon", "M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"));
@@ -390,8 +384,6 @@
   const counterEl = document.getElementById("sd-counter");
   const sendBtn = document.getElementById("sd-send");
   const sendLabel = sendBtn ? sendBtn.querySelector(".sd-send-label") : null;
-
-  panel.setAttribute("data-chat-theme", chatTheme);
 
   let history = [];
   let isWaiting = false;
