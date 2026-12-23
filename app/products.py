@@ -67,6 +67,21 @@ class ProductCatalog:
         product = self._by_id.get(product_id)
         return product["url"] if product else None
 
+    def get_public(self, product_id: str) -> dict[str, Any] | None:
+        product = self._by_id.get(product_id)
+        if not product:
+            return None
+        return {field: product[field] for field in PUBLIC_FIELDS}
+
+    def list_all(self, category: str | None = None) -> list[dict[str, Any]]:
+        cat_filter = category.strip().lower() if category else None
+        results: list[dict[str, Any]] = []
+        for product in self._products:
+            if cat_filter and product["category"].lower() != cat_filter:
+                continue
+            results.append({field: product[field] for field in PUBLIC_FIELDS})
+        return results
+
     def search(
         self,
         query: str,
