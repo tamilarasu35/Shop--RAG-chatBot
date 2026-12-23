@@ -155,6 +155,49 @@ def test_privacy_chips_enter_debug_and_link_safety(live_server: str, fake_llm) -
         browser.close()
 
 
+def test_formatted_reply_renders_strong_and_list_without_asterisks(
+    live_server: str, fake_llm
+) -> None:
+    def handler(_url: str, _payload: dict, _api_key: str) -> dict:
+        return {
+            "candidates": [
+                {
+                    "content": {
+                        "role": "model",
+                        "parts": [
+                            {
+                                "text": (
+                                    "Details for **SD-89010**:\n\n"
+                                    "* Status: Out for delivery\n"
+                                    "- Tracking: DX1234509876\n\n"
+                                    "தமிழ் உரை · हिन्दी पाठ"
+                                )
+                            }
+                        ],
+                    }
+                }
+            ]
+        }
+
+    fake_llm(handler)
+    with sync_playwright() as p:
+        browser = _launch_chromium(p)
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page.goto(f"{live_server}/assistant", wait_until="networkidle")
+        page.locator("#sd-privacy-ok").click()
+        page.locator("#sd-input").fill("Tell me about my order")
+        page.locator("#sd-input").press("Enter")
+
+        bot_bubbles = page.locator(".sd-bubble-bot")
+        bot_bubbles.nth(1).wait_for(timeout=5000)
+        reply_bubble = bot_bubbles.nth(1)
+        assert reply_bubble.locator("strong", has_text="SD-89010").count() == 1
+        assert reply_bubble.locator("ul li").count() == 2
+        assert "**" not in reply_bubble.inner_text()
+        assert reply_bubble.evaluate("el => el.classList.contains('sd-indic')") is True
+        browser.close()
+
+
 def test_error_states_and_escape_launcher(live_server: str) -> None:
     with sync_playwright() as p:
         browser = _launch_chromium(p)
@@ -194,12 +237,14 @@ def test_error_states_and_escape_launcher(live_server: str) -> None:
         browser.close()
 
 
-def test_axe_accessibility_no_critical_or_serious_violations(live_server: str) -> None:
+@pytest.mark.parametrize("path", ["/products", "/assistant", "/orders"])
+def test_axe_accessibility_no_critical_or_serious_violations(live_server: str, path: str) -> None:
     with sync_playwright() as p:
         browser = _launch_chromium(p)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
-        page.goto(f"{live_server}/assistant", wait_until="networkidle")
-        page.locator("#sd-privacy-ok").click()
+        page.goto(f"{live_server}{path}", wait_until="networkidle")
+        if path == "/assistant":
+            page.locator("#sd-privacy-ok").click()
 
         results = Axe().run(page)
         violations = results.response.get("violations", [])

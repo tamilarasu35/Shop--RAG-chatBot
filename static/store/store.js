@@ -55,7 +55,10 @@
       }
       data.products.forEach((p) => {
         const card = el("article", "store-card");
-        card.appendChild(el("span", "store-meta", `${p.id} · ${p.category}`));
+        const meta = el("span", "store-meta");
+        meta.appendChild(el("span", "sd-mono", p.id));
+        meta.appendChild(document.createTextNode(` · ${p.category}`));
+        card.appendChild(meta);
         card.appendChild(el("h2", "store-card-title", p.name));
         card.appendChild(el("span", "store-price", `₹${p.price_inr}`));
         card.appendChild(el("span", "store-meta", `Sizes: ${p.sizes.join(", ")}`));
@@ -92,7 +95,10 @@
     }
 
     const card = el("article", "store-card");
-    card.appendChild(el("span", "store-meta", `${data.id} · ${data.category}`));
+    const meta = el("span", "store-meta");
+    meta.appendChild(el("span", "sd-mono", data.id));
+    meta.appendChild(document.createTextNode(` · ${data.category}`));
+    card.appendChild(meta);
     card.appendChild(el("h1", "store-page-title", data.name));
     card.appendChild(el("span", "store-price", `₹${data.price_inr}`));
 
@@ -132,7 +138,9 @@
     }
     data.orders.forEach((order) => {
       const card = el("article", "store-card");
-      card.appendChild(el("h2", "store-card-title", `Order ${order.id}`));
+      const title = el("h2", "store-card-title", "Order ");
+      title.appendChild(el("span", "sd-mono", order.id));
+      card.appendChild(title);
       card.appendChild(el("span", "store-meta", `Placed on ${order.placed_on}`));
       card.appendChild(statusBadge(order.status));
       card.appendChild(el("span", "store-price", `Total: ₹${order.total_inr}`));
@@ -164,7 +172,9 @@
     }
 
     const card = el("article", "store-card");
-    card.appendChild(el("h1", "store-page-title", `Order ${data.id}`));
+    const title = el("h1", "store-page-title", "Order ");
+    title.appendChild(el("span", "sd-mono", data.id));
+    card.appendChild(title);
     card.appendChild(el("span", "store-meta", `Placed on ${data.placed_on}`));
     card.appendChild(statusBadge(data.status));
     card.appendChild(el("span", "store-price", `Total: ₹${data.total_inr}`));
@@ -184,13 +194,9 @@
 
     if (data.shipment) {
       card.appendChild(el("h2", "store-card-title", "Shipment"));
-      card.appendChild(
-        el(
-          "p",
-          "store-meta",
-          `Carrier: ${data.shipment.carrier} · Tracking: ${data.shipment.tracking_number}`
-        )
-      );
+      const shipLine = el("p", "store-meta", `Carrier: ${data.shipment.carrier} · Tracking: `);
+      shipLine.appendChild(el("span", "sd-mono", data.shipment.tracking_number));
+      card.appendChild(shipLine);
       card.appendChild(el("p", "store-meta", `Shipment status: ${data.shipment.status}`));
       if (data.shipment.delivered_on) {
         card.appendChild(el("p", "store-meta", `Delivered on: ${data.shipment.delivered_on}`));

@@ -115,3 +115,85 @@ def test_other_customer_order_never_appears_in_sources(monkeypatch) -> None:
     assert resp.status_code == 200
     sources = resp.json()["sources"]
     assert {"type": "order", "id": "SD-88502"} not in sources
+
+
+def test_reply_naming_one_order_returns_only_that_order_source(monkeypatch) -> None:
+    calls = 0
+
+    def fake_post(_url: str, _payload: dict, _api_key: str) -> dict:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return {
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [{"functionCall": {"name": "get_my_orders", "args": {}}}],
+                        }
+                    }
+                ]
+            }
+        return {
+            "candidates": [
+                {
+                    "content": {
+                        "role": "model",
+                        "parts": [{"text": "Your khaki chino order SD-89010 is out for delivery."}],
+                    }
+                }
+            ]
+        }
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(llm, "_gemini_post", fake_post)
+
+    resp = client.post(
+        "/chat",
+        headers={"X-User-Id": "user_123"},
+        json={"message": "Where is my khaki chino order?", "history": []},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["sources"] == [{"type": "order", "id": "SD-89010"}]
+
+
+def test_reply_without_named_id_falls_back_to_first_tool_source(monkeypatch) -> None:
+    calls = 0
+
+    def fake_post(_url: str, _payload: dict, _api_key: str) -> dict:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return {
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [{"functionCall": {"name": "get_my_orders", "args": {}}}],
+                        }
+                    }
+                ]
+            }
+        return {
+            "candidates": [
+                {
+                    "content": {
+                        "role": "model",
+                        "parts": [{"text": "You have several recent orders on your account."}],
+                    }
+                }
+            ]
+        }
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(llm, "_gemini_post", fake_post)
+
+    resp = client.post(
+        "/chat",
+        headers={"X-User-Id": "user_123"},
+        json={"message": "Do I have any orders?", "history": []},
+    )
+    assert resp.status_code == 200
+    sources = resp.json()["sources"]
+    assert len(sources) == 1
+    assert sources[0]["type"] == "order"
