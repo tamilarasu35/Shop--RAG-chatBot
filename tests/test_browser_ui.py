@@ -195,6 +195,10 @@ def test_formatted_reply_renders_strong_and_list_without_asterisks(
         assert reply_bubble.locator("ul li").count() == 2
         assert "**" not in reply_bubble.inner_text()
         assert reply_bubble.evaluate("el => el.classList.contains('sd-indic')") is True
+        header_bg = page.locator(".sd-header").evaluate(
+            "el => getComputedStyle(el).backgroundColor"
+        )
+        assert header_bg == "rgb(7, 94, 84)"
         browser.close()
 
 
@@ -264,6 +268,12 @@ def test_store_pages_and_floating_launcher(live_server: str) -> None:
         # 1. /products search "khaki" -> P-1032
         page.goto(f"{live_server}/products", wait_until="networkidle")
         assert page.locator("#sd-launcher").is_visible()
+        body_bg = page.locator("body").evaluate("el => getComputedStyle(el).backgroundColor")
+        header_bg = page.locator(".store-header").evaluate(
+            "el => getComputedStyle(el).backgroundColor"
+        )
+        assert body_bg == "rgb(255, 255, 255)"
+        assert header_bg == "rgb(14, 15, 18)"
         page.locator("#store-search-input").fill("khaki")
         page.locator("#store-search-form button[type='submit']").click()
         page.locator(".store-card", has_text="Khaki chino pant").wait_for(timeout=5000)

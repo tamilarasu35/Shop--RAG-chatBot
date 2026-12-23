@@ -17,7 +17,7 @@ def test_assistant_serves_html_without_inline_scripts_or_styles() -> None:
     assert 'href="/theme.css"' in html
     assert 'href="/widget.css"' in html
     assert 'src="/widget.js"' in html
-    assert 'data-chat-theme="whatsapp"' in html
+    assert "data-chat-theme" not in html
 
     csp = resp.headers.get("Content-Security-Policy", "")
     assert "script-src 'self'" in csp
@@ -36,13 +36,19 @@ def test_debug_query_param_serves_page_and_widget_supports_debug() -> None:
 def test_static_widget_assets_are_served_with_design_tokens() -> None:
     theme_resp = client.get("/theme.css")
     assert theme_resp.status_code == 200
-    for token in ("#f5f5f3", "#0e0f12", "#b6f23a", "#ece5dd", "#075e54"):
+    for token in ("#ffffff", "#0e0f12", "#b6f23a", "#ece5dd", "#075e54", "#111b21", "#027eb5"):
         assert token in theme_resp.text.lower()
 
     css_resp = client.get("/widget.css")
     assert css_resp.status_code == 200
-    assert "var(--primary)" in css_resp.text
     assert "var(--chat-bg)" in css_resp.text
+    assert "var(--chat-header)" in css_resp.text
+    assert "--store-" not in css_resp.text
+
+    store_css_resp = client.get("/store/store.css")
+    assert store_css_resp.status_code == 200
+    assert "var(--store-bg)" in store_css_resp.text
+    assert "--chat-" not in store_css_resp.text
 
     js_resp = client.get("/widget.js")
     assert js_resp.status_code == 200

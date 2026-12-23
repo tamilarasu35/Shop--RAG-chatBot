@@ -9,36 +9,43 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_theme_css_defines_all_palette_and_whatsapp_tokens() -> None:
+def test_theme_css_defines_all_store_and_chat_tokens() -> None:
     theme_css = (ROOT / "static" / "theme.css").read_text(encoding="utf-8")
     expected_tokens = {
-        "--bg": "#F5F5F3",
-        "--surface": "#FFFFFF",
-        "--text": "#0E0F12",
-        "--muted": "#4B4F57",
-        "--primary": "#0E0F12",
-        "--on-primary": "#B6F23A",
-        "--accent": "#B6F23A",
-        "--header": "#0E0F12",
-        "--on-header": "#FFFFFF",
-        "--on-header-accent": "#B6F23A",
-        "--border": "#D6D7D3",
-        "--user-bg": "#E8F9C8",
-        "--user-text": "#0E0F12",
-        "--bot-bg": "#FFFFFF",
-        "--bot-text": "#0E0F12",
+        "--store-bg": "#FFFFFF",
+        "--store-surface": "#FFFFFF",
+        "--store-text": "#0E0F12",
+        "--store-muted": "#4B4F57",
+        "--store-primary": "#0E0F12",
+        "--store-on-primary": "#B6F23A",
+        "--store-accent": "#B6F23A",
+        "--store-header": "#0E0F12",
+        "--store-on-header": "#FFFFFF",
+        "--store-on-header-accent": "#B6F23A",
+        "--store-border": "#D6D7D3",
         "--chat-bg": "#ECE5DD",
         "--chat-header": "#075E54",
+        "--chat-header-text": "#FFFFFF",
         "--chat-out": "#DCF8C6",
         "--chat-in": "#FFFFFF",
+        "--chat-text": "#111B21",
         "--chat-time": "#667781",
         "--chat-send": "#00A884",
         "--chat-input": "#F0F2F5",
         "--chat-tick": "#53BDEB",
+        "--chat-link": "#027EB5",
     }
     for var_name, hex_val in expected_tokens.items():
         pattern = rf"{re.escape(var_name)}\s*:\s*{re.escape(hex_val)}\b"
         assert re.search(pattern, theme_css, re.IGNORECASE), f"Missing {var_name}: {hex_val}"
+
+
+def test_store_and_chat_css_palettes_are_strictly_isolated() -> None:
+    store_css = (ROOT / "static" / "store" / "store.css").read_text(encoding="utf-8")
+    widget_css = (ROOT / "static" / "widget.css").read_text(encoding="utf-8")
+    assert "--chat-" not in store_css
+    assert "--store-" not in widget_css
+    assert "data-chat-theme" not in widget_css
 
 
 def test_widget_and_store_css_contain_no_hex_colors() -> None:
