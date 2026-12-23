@@ -111,45 +111,63 @@
 }
 
 :root {
-  /* Palette 4: midnight, white, and lime */
-  --bg: #F5F5F3;
-  --surface: #FFFFFF;
-  --text: #0E0F12;
-  --muted: #4B4F57;
-  --primary: #0E0F12;
-  --on-primary: #B6F23A;
-  --accent: #B6F23A;
-  --header: #0E0F12;
-  --on-header: #FFFFFF;
-  --on-header-accent: #B6F23A;
-  --border: #D6D7D3;
-  --user-bg: #E8F9C8;
-  --user-text: #0E0F12;
-  --bot-bg: #FFFFFF;
-  --bot-text: #0E0F12;
+  /* Store tokens (Palette 4: midnight, pure white, lime) — store pages only */
+  --store-bg: #FFFFFF;
+  --store-surface: #FFFFFF;
+  --store-text: #0E0F12;
+  --store-muted: #4B4F57;
+  --store-primary: #0E0F12;
+  --store-on-primary: #B6F23A;
+  --store-accent: #B6F23A;
+  --store-header: #0E0F12;
+  --store-on-header: #FFFFFF;
+  --store-on-header-accent: #B6F23A;
+  --store-border: #D6D7D3;
+  --store-primary-hover: #23262E;
+  --store-header-hover: #23262E;
+  --store-surface-subtle: #F7F7F5;
+  --store-warn-bg: #FEF3C7;
+  --store-warn-text: #78350F;
+  --store-err-bg: #FFEDEA;
+  --store-err-text: #410002;
+  --store-focus-ring: 2px solid #0E0F12;
+  --store-focus-ring-inverse: 2px solid #B6F23A;
 
-  /* Supporting surfaces and status tokens */
-  --primary-hover: #23262E;
-  --header-hover: #23262E;
-  --disabled-bg: #E6E7E3;
-  --error: #BA1A1A;
-  --on-error: #FFFFFF;
-  --error-bg: #FFEDEA;
-  --error-text: #410002;
-  --error-border: rgba(186, 26, 26, 0.25);
-  --warning: #9A5B00;
-  --warning-bg: #FEF3C7;
-  --warning-text: #78350F;
-  --warning-border: rgba(154, 91, 0, 0.25);
-  --overlay: rgba(14, 15, 18, 0.48);
-  --focus-ring: 2px solid #0E0F12;
-  --focus-ring-inverse: 2px solid #B6F23A;
-  --focus-glow: 0 0 0 2px rgba(14, 15, 18, 0.2);
-  --shadow-sm: 0 8px 20px rgba(14, 15, 18, 0.1);
-  --shadow-md: 0 12px 28px rgba(14, 15, 18, 0.2);
-  --shadow-lg: 0 20px 44px rgba(14, 15, 18, 0.18);
+  /* Chat tokens (WhatsApp-style) — widget and standalone assistant page only */
+  --chat-bg: #ECE5DD;
+  --chat-header: #075E54;
+  --chat-header-text: #FFFFFF;
+  --chat-out: #DCF8C6;
+  --chat-in: #FFFFFF;
+  --chat-text: #111B21;
+  --chat-time: #667781;
+  --chat-send: #00A884;
+  --chat-input: #F0F2F5;
+  --chat-tick: #53BDEB;
+  --chat-link: #027EB5;
+  --chat-header-hover: #064D45;
+  --chat-send-hover: #008F70;
+  --chat-border: #D1D7DB;
+  --chat-label: #4A555C;
+  --chat-disabled-bg: #D9DDE0;
+  --chat-disabled-text: #54656F;
+  --chat-error: #BA1A1A;
+  --chat-on-error: #FFFFFF;
+  --chat-error-bg: #FFEDEA;
+  --chat-error-text: #410002;
+  --chat-error-border: rgba(186, 26, 26, 0.25);
+  --chat-warn-bg: #FEF3C7;
+  --chat-warn-text: #78350F;
+  --chat-warn-border: rgba(154, 91, 0, 0.25);
+  --chat-overlay: rgba(17, 27, 33, 0.45);
+  --chat-focus-ring: 2px solid #075E54;
+  --chat-focus-ring-inverse: 2px solid #FFFFFF;
+  --chat-focus-glow: 0 0 0 2px rgba(7, 94, 84, 0.22);
+  --chat-shadow-sm: 0 1px 2px rgba(17, 27, 33, 0.12);
+  --chat-shadow-md: 0 12px 28px rgba(17, 27, 33, 0.2);
+  --chat-shadow-lg: 0 20px 44px rgba(17, 27, 33, 0.18);
 
-  /* Typography */
+  /* Shared neutral typography tokens (non-colour) */
   --font-sans: "Inter", "Noto Sans", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui,
     -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "Fraunces", "Noto Sans", "Noto Sans Tamil", "Noto Sans Devanagari", Georgia, serif;
@@ -164,18 +182,4 @@
   --text-title-md: 20px;
   --lh-title-md: 1.3;
   --lh-indic: 1.75;
-}
-
-/* Chat-only tokens for data-chat-theme="whatsapp" */
-.sd-panel[data-chat-theme="whatsapp"] {
-  --chat-bg: #ECE5DD;
-  --chat-header: #075E54;
-  --chat-out: #DCF8C6;
-  --chat-in: #FFFFFF;
-  --chat-time: #667781;
-  --chat-send: #00A884;
-  --chat-input: #F0F2F5;
-  --chat-tick: #53BDEB;
-  --chat-header-hover: #064D45;
-  --chat-send-hover: #008F70;
 }
