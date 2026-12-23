@@ -2,19 +2,14 @@ import datetime
 import json
 import logging
 import os
-import urllib.error
 import urllib.request
 from typing import Any
-
-from anthropic import Anthropic
 
 from app import config
 from app.errors import AppError, ErrorCode
 from app.tools import TOOLS, run_tool_with_sources
 
 logger = logging.getLogger(__name__)
-
-client = Anthropic()  # reads ANTHROPIC_API_KEY from the environment
 
 FALLBACK_REPLY = "Sorry, I couldn't finish that. Please try again."
 _GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -66,17 +61,19 @@ def _gemini_post(url: str, payload: dict[str, Any], api_key: str) -> dict[str, A
         return json.loads(resp.read().decode("utf-8"))
 
 
-def _run_gemini_chat(
+def run_chat(
     message: str,
     history: list[dict[str, str]],
     user_id: str,
-    system: str,
 ) -> tuple[str, list[dict[str, Any]], list[dict[str, str]]]:
+    """Run the Gemini tool-use loop and return (reply, tools_used, sources)."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         logger.error("Upstream LLM call failed: GEMINI_API_KEY is missing")
         raise AppError(502, ErrorCode.UPSTREAM_LLM_ERROR, "Upstream language model error.")
 
+    today = datetime.date.today().isoformat()
+    system = build_system_prompt(today)
     url = _GEMINI_ENDPOINT.format(model=config.GEMINI_MODEL)
     declarations = [
         {
@@ -147,71 +144,5 @@ def _run_gemini_chat(
                 func_resp["id"] = fc["id"]
             response_parts.append({"functionResponse": func_resp})
         contents.append({"role": "user", "parts": response_parts})
-
-    return FALLBACK_REPLY, tools_used, sources
-
-
-def _use_gemini() -> bool:
-    if not isinstance(client, Anthropic):
-        return False
-    provider = config.LLM_PROVIDER.strip().lower()
-    if provider == "gemini":
-        return True
-    if provider == "anthropic":
-        return False
-    return bool(os.getenv("GEMINI_API_KEY", "").strip()) and not bool(
-        os.getenv("ANTHROPIC_API_KEY", "").strip()
-    )
-
-
-def run_chat(
-    message: str,
-    history: list[dict[str, str]],
-    user_id: str,
-) -> tuple[str, list[dict[str, Any]], list[dict[str, str]]]:
-    """Run the tool-use loop and return (reply, tools_used, sources)."""
-    today = datetime.date.today().isoformat()
-    system = build_system_prompt(today)
-
-    if _use_gemini():
-        return _run_gemini_chat(message, history, user_id, system)
-
-    messages: list[dict[str, Any]] = [*history, {"role": "user", "content": message}]
-    tools_used: list[dict[str, Any]] = []
-    sources: list[dict[str, str]] = []
-    seen_sources: set[tuple[str, str]] = set()
-
-    for _ in range(config.TOOL_LOOP_LIMIT):
-        try:
-            resp = client.messages.create(
-                model=config.LLM_MODEL,
-                max_tokens=config.LLM_MAX_TOKENS,
-                system=system,
-                tools=TOOLS,
-                messages=messages,
-            )
-        except Exception as exc:
-            logger.error("Upstream LLM call failed: %s", type(exc).__name__)
-            raise AppError(
-                502,
-                ErrorCode.UPSTREAM_LLM_ERROR,
-                "Upstream language model error.",
-            ) from exc
-
-        if resp.stop_reason != "tool_use":
-            text = "".join(b.text for b in resp.content if b.type == "text")
-            return text, tools_used, sources
-
-        messages.append({"role": "assistant", "content": resp.content})
-        results = []
-        for block in resp.content:
-            if block.type == "tool_use":
-                tools_used.append({"name": block.name, "input": block.input})
-                output, tool_sources = run_tool_with_sources(block.name, block.input, user_id)
-                _record_sources(tool_sources, sources, seen_sources)
-                results.append(
-                    {"type": "tool_result", "tool_use_id": block.id, "content": output},
-                )
-        messages.append({"role": "user", "content": results})
 
     return FALLBACK_REPLY, tools_used, sources

@@ -2,7 +2,6 @@ import socket
 import threading
 import time
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 import uvicorn
@@ -46,9 +45,8 @@ def live_server():
 @pytest.fixture
 def fake_llm(monkeypatch):
     def _set(handler):
-        monkeypatch.setattr(
-            llm, "client", SimpleNamespace(messages=SimpleNamespace(create=handler))
-        )
+        monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+        monkeypatch.setattr(llm, "_gemini_post", handler)
 
     return _set
 
@@ -78,33 +76,44 @@ def test_viewports_render_without_console_errors_or_overflow(
 def test_privacy_chips_enter_debug_and_link_safety(live_server: str, fake_llm) -> None:
     calls = 0
 
-    def handler(**_kwargs):
+    def handler(_url: str, _payload: dict, _api_key: str) -> dict:
         nonlocal calls
         calls += 1
         if calls == 1:
-            return SimpleNamespace(
-                stop_reason="tool_use",
-                content=[
-                    SimpleNamespace(
-                        type="tool_use",
-                        id="t1",
-                        name="get_my_orders",
-                        input={"since": "2026-12-16", "until": "2026-12-16"},
-                    )
-                ],
-            )
-        return SimpleNamespace(
-            stop_reason="end_turn",
-            content=[
-                SimpleNamespace(
-                    type="text",
-                    text=(
-                        "Order SD-89010 is out for delivery. "
-                        "See https://shopdemo.example/help and http://insecure.example"
-                    ),
-                )
-            ],
-        )
+            return {
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [
+                                {
+                                    "functionCall": {
+                                        "name": "get_my_orders",
+                                        "args": {"since": "2026-12-16", "until": "2026-12-16"},
+                                    }
+                                }
+                            ],
+                        }
+                    }
+                ]
+            }
+        return {
+            "candidates": [
+                {
+                    "content": {
+                        "role": "model",
+                        "parts": [
+                            {
+                                "text": (
+                                    "Order SD-89010 is out for delivery. "
+                                    "See https://shopdemo.example/help and http://insecure.example"
+                                )
+                            }
+                        ],
+                    }
+                }
+            ]
+        }
 
     fake_llm(handler)
 

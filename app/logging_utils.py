@@ -7,7 +7,7 @@ _PHONE_RE = re.compile(r"(?<!\d)(?:\+?\d[\d\s-]{5,}\d|\d{7,})(?!\d)")
 
 
 def redact_text(text: str) -> str:
-    """Mask email addresses, Anthropic API keys, and 7+ digit phone-like numbers."""
+    """Mask email addresses, legacy API keys, and 7+ digit phone-like numbers."""
     masked = _API_KEY_RE.sub("[REDACTED_KEY]", text)
     masked = _EMAIL_RE.sub("[REDACTED_EMAIL]", masked)
     masked = _PHONE_RE.sub("[REDACTED_PHONE]", masked)

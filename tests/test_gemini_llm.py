@@ -1,13 +1,12 @@
 from fastapi.testclient import TestClient
 
-from app import config, llm
+from app import llm
 from app.main import app
 
 client = TestClient(app, raise_server_exceptions=False)
 
 
 def test_gemini_tool_loop_returns_reply_tools_and_sources(monkeypatch) -> None:
-    monkeypatch.setattr(config, "LLM_PROVIDER", "gemini")
     monkeypatch.setenv("GEMINI_API_KEY", "test-free-key")
     calls = 0
 
@@ -64,7 +63,6 @@ def test_gemini_tool_loop_returns_reply_tools_and_sources(monkeypatch) -> None:
 
 
 def test_gemini_upstream_error_returns_502_without_key_leak(monkeypatch) -> None:
-    monkeypatch.setattr(config, "LLM_PROVIDER", "gemini")
     monkeypatch.setenv("GEMINI_API_KEY", "SECRET_GEMINI_KEY_XYZ")
 
     def fake_post(_url: str, _payload: dict, _api_key: str) -> dict:

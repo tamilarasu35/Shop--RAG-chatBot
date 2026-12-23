@@ -1,5 +1,4 @@
 import json
-from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -55,29 +54,39 @@ def test_model_supplied_customer_id_is_ignored(monkeypatch) -> None:
     captured_tool_outputs: list[str] = []
     calls = 0
 
-    def handler(**kwargs):
+    def fake_post(_url: str, payload: dict, _api_key: str) -> dict:
         nonlocal calls
         calls += 1
         if calls == 1:
-            return SimpleNamespace(
-                stop_reason="tool_use",
-                content=[
-                    SimpleNamespace(
-                        type="tool_use",
-                        id="t1",
-                        name="get_my_orders",
-                        input={"customer_id": "user_456"},
-                    ),
-                ],
-            )
-        tool_result_msg = kwargs["messages"][-1]["content"][0]["content"]
+            return {
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [
+                                {
+                                    "functionCall": {
+                                        "name": "get_my_orders",
+                                        "args": {"customer_id": "user_456"},
+                                    }
+                                }
+                            ],
+                        }
+                    }
+                ]
+            }
+        tool_result_msg = payload["contents"][-1]["parts"][0]["functionResponse"]["response"][
+            "result"
+        ]
         captured_tool_outputs.append(tool_result_msg)
-        return SimpleNamespace(
-            stop_reason="end_turn",
-            content=[SimpleNamespace(type="text", text="Here are your orders.")],
-        )
+        return {
+            "candidates": [
+                {"content": {"role": "model", "parts": [{"text": "Here are your orders."}]}}
+            ]
+        }
 
-    monkeypatch.setattr(llm, "client", SimpleNamespace(messages=SimpleNamespace(create=handler)))
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(llm, "_gemini_post", fake_post)
 
     resp = client.post(
         "/chat",

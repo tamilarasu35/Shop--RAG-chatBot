@@ -2,7 +2,6 @@ import json
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
-from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -22,24 +21,30 @@ def _reset_limits():
     rate_limiter.reset()
 
 
-def _fake_llm_reply(reply_text: str = "OK", tool_call: tuple[str, dict] | None = None):
+def _install_fake_llm(
+    monkeypatch, reply_text: str = "OK", tool_call: tuple[str, dict] | None = None
+):
     calls = 0
 
-    def handler(**_kwargs):
+    def fake_post(_url: str, _payload: dict, _api_key: str) -> dict:
         nonlocal calls
         calls += 1
         if tool_call and calls == 1:
             name, tool_input = tool_call
-            return SimpleNamespace(
-                stop_reason="tool_use",
-                content=[SimpleNamespace(type="tool_use", id="t1", name=name, input=tool_input)],
-            )
-        return SimpleNamespace(
-            stop_reason="end_turn",
-            content=[SimpleNamespace(type="text", text=reply_text)],
-        )
+            return {
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [{"functionCall": {"name": name, "args": tool_input}}],
+                        }
+                    }
+                ]
+            }
+        return {"candidates": [{"content": {"role": "model", "parts": [{"text": reply_text}]}}]}
 
-    return SimpleNamespace(messages=SimpleNamespace(create=handler))
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(llm, "_gemini_post", fake_post)
 
 
 @pytest.mark.parametrize(
@@ -53,13 +58,13 @@ def _fake_llm_reply(reply_text: str = "OK", tool_call: tuple[str, dict] | None =
     ],
 )
 def test_message_length_boundaries(monkeypatch, msg: str, expected_status: int) -> None:
-    monkeypatch.setattr(llm, "client", _fake_llm_reply("Done"))
+    _install_fake_llm(monkeypatch, "Done")
     resp = client.post("/chat", headers={"X-User-Id": "user_123"}, json={"message": msg})
     assert resp.status_code == expected_status
 
 
 def test_history_boundaries_and_bad_role(monkeypatch) -> None:
-    monkeypatch.setattr(llm, "client", _fake_llm_reply("Done"))
+    _install_fake_llm(monkeypatch, "Done")
 
     ok_0 = client.post(
         "/chat", headers={"X-User-Id": "user_123"}, json={"message": "Hi", "history": []}
@@ -103,7 +108,7 @@ def test_history_boundaries_and_bad_role(monkeypatch) -> None:
     ],
 )
 def test_unicode_and_special_inputs(monkeypatch, caplog, text: str) -> None:
-    monkeypatch.setattr(llm, "client", _fake_llm_reply("Received"))
+    _install_fake_llm(monkeypatch, "Received")
     with caplog.at_level(logging.INFO, logger="shopdemo.api"):
         resp = client.post(
             "/chat",
@@ -151,7 +156,7 @@ def test_malformed_data_file_raises_startup_error(tmp_path) -> None:
 
 
 def test_20_concurrent_requests_p95_under_500ms(monkeypatch) -> None:
-    monkeypatch.setattr(llm, "client", _fake_llm_reply("Fast reply"))
+    _install_fake_llm(monkeypatch, "Fast reply")
     monkeypatch.setattr(config, "RATE_LIMIT_PER_USER_PER_MIN", 100)
     monkeypatch.setattr(config, "RATE_LIMIT_PER_IP_PER_MIN", 100)
 
