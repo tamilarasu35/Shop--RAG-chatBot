@@ -8,9 +8,9 @@ This directory contains the evaluation harness and expanded benchmark (`eval/ben
    ```bash
    pip install -r requirements.txt -r requirements-dev.txt
    ```
-2. Set your Anthropic API key in the environment (never commit keys):
+2. Set your Google Gemini API key in the environment (never commit keys):
    ```bash
-   export ANTHROPIC_API_KEY="sk-ant-..."   # Windows PowerShell: $env:ANTHROPIC_API_KEY="sk-ant-..."
+   export GEMINI_API_KEY="your-gemini-api-key"   # Windows PowerShell: $env:GEMINI_API_KEY="your-gemini-api-key"
    ```
 3. Start the FastAPI server in one terminal:
    ```bash

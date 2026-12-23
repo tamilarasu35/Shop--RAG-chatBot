@@ -8,7 +8,7 @@ An e-commerce support chatbot that answers store policy questions from help cont
 
 - Policy Q&A over help content (returns, refunds, shipping, cancellation) with retrieval.
 - Order lookup for the current customer, with date ranges such as "last Monday".
-- Embeddable chat widget (single HTML file).
+- Embeddable chat widget (`static/widget.js`, `static/widget.css`, `static/assistant.html`) and demo storefront (`static/store/`).
 - Benchmark and runner for policy, order, isolation, and multilingual cases.
 
 ## Tech stack
@@ -16,7 +16,7 @@ An e-commerce support chatbot that answers store policy questions from help cont
 | Layer | Choice | Why |
 |---|---|---|
 | Backend | Python 3.11+, FastAPI, uvicorn | Simple API, strong AI and data libraries |
-| LLM | Anthropic API, `claude-haiku-5-5` | Reliable tool calling, low cost per message |
+| LLM | Google Gemini API, `gemini-3.5-flash-lite` | Native tool calling via REST API, free-tier compatible |
 | Retrieval | TF-IDF (scikit-learn) | No extra service; replaced by hybrid search later |
 | Data (prototype) | JSON and Markdown files | Easy to inspect; planned move to PostgreSQL with pgvector |
 | Frontend | Vanilla JavaScript widget | Embeds with no build step |
@@ -27,36 +27,63 @@ Design decisions and their trade-offs are recorded in [docs/02_engineering.md](d
 
 ```
 shop-chatbot/
-├── .github/workflows/ci.yml  CI workflow (ruff, black, pytest)
-├── app.py                    FastAPI app: /chat endpoint and tool-use loop
-├── static/index.html         Chat widget served at /
+├── app/                      Backend package (exports `app` for `uvicorn app:app`)
+│   ├── __init__.py
+│   ├── main.py               FastAPI app, routes, middleware, static mount
+│   ├── config.py             Environment configuration with defaults
+│   ├── schemas.py            Request and response models
+│   ├── errors.py             Error codes and exception classes
+│   ├── identity.py           Server-side customer identity resolution
+│   ├── llm.py                Google Gemini client and tool-use loop
+│   ├── tools.py              Tool definitions and dispatch
+│   ├── retrieval.py          Chunk model and TF-IDF retriever
+│   ├── products.py           Product catalog search
+│   ├── orders.py             Scoped order repository
+│   ├── store_api.py          Public catalog & scoped order JSON routes
+│   ├── ratelimit.py          Per-user and per-IP rate limits
+│   └── logging_utils.py      Redaction filter for logs
+├── static/
+│   ├── assistant.html        Standalone chat panel (`/assistant`)
+│   ├── widget.js             Chat widget behaviour (mounted on store pages)
+│   ├── widget.css            Chat widget styles
+│   └── store/                Storefront pages, `store.js`, and `store.css`
 ├── data/
-│   ├── faq.md                Sample help content (retrieval source)
-│   └── orders.json           Sample orders keyed by customer ID
+│   ├── faq.md                Trusted help content
+│   ├── orders.json           Synthetic orders keyed by customer ID
+│   ├── products.json         Synthetic product catalog
+│   └── reviews.json          Synthetic product reviews (untrusted content)
 ├── eval/
 │   ├── benchmark.json        Test cases
-│   └── run_eval.py           Benchmark runner
-├── tests/
-│   ├── __init__.py
-│   └── test_smoke.py         Repository smoke tests
+│   ├── grading.py            Pure grading functions
+│   ├── run_eval.py           Benchmark runner
+│   └── README.md             How to run the benchmark
+├── tests/                    pytest suite
 ├── docs/
 │   ├── 01_product.md         PRD, user stories, scope and risks
 │   ├── 02_engineering.md     ADRs, architecture, data model, API, runbooks, security
 │   ├── 03_project_pack.md    Implementation plan, diagrams, stack, frontend brief
-│   ├── diagrams/             Architecture and ER diagrams
-│   └── phases/               Phase prompts and plan
-├── pyproject.toml            Ruff and Black configuration
+│   ├── demo/                 DEMO_STORY.md, CROSS_CHECK.md
+│   ├── deployment/           PRODUCTION_CHECKLIST.md, OPTIONS.md
+│   ├── qa/                   QA_REPORT.md, bug_log.md, test_log.md, frontend_manual_checklist.md
+│   ├── diagrams/             *.dot sources
+│   └── phases/               Build history (phase prompts and plan)
+├── .github/workflows/ci.yml  CI workflow (ruff, black, pytest)
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
+├── .gitignore
 ├── requirements.txt
 ├── requirements-dev.txt
-├── .env.example
-├── .gitignore
+├── pyproject.toml
+├── README.md
 ├── CONTRIBUTING.md
-└── README.md
+├── CHANGELOG.md
+└── .env.example
 ```
 
 ## Quick start
 
-Requirements: Python 3.11 or newer, and an Anthropic API key.
+Requirements: Python 3.11 or newer, and a Google Gemini API key.
 
 ```bash
 # 1. Clone and enter the project
@@ -70,7 +97,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
 # 4. Configure the API key
-cp .env.example .env               # then edit .env and set ANTHROPIC_API_KEY
+cp .env.example .env               # then edit .env and set GEMINI_API_KEY
 export $(grep -v '^#' .env | xargs)
 
 # 5. Start the server
@@ -82,7 +109,7 @@ uvicorn app:app --reload
 
 ## Run with Docker (local use)
 
-Make sure `.env` exists (copied from `.env.example` with your `ANTHROPIC_API_KEY`), then run:
+Make sure `.env` exists (copied from `.env.example` with your `GEMINI_API_KEY`), then run:
 
 ```bash
 docker compose up --build

@@ -9,16 +9,16 @@ Format: **Context**, **Decision**, **Consequences**. Status is one of Proposed, 
 
 **Decision.** Use Python 3.11+ and FastAPI, served by uvicorn.
 
-**Consequences.** Fast to write and test. Good fit with scikit-learn and the Anthropic SDK. Teams that only know JavaScript would need Node.js instead (Express is the alternative in ADR-001 review).
+**Consequences.** Fast to write and test. Good fit with scikit-learn and standard library HTTP calls to the LLM API. Teams that only know JavaScript would need Node.js instead (Express is the alternative in ADR-001 review).
 
-## ADR-002: Claude (claude-haiku-5-5) as the LLM with native tool calling
+## ADR-002: Google Gemini (`gemini-3.5-flash-lite`) as the LLM with native tool calling
 **Status:** Accepted
 
 **Context.** The system needs reliable tool calling, instruction following about scope, and low per-message cost.
 
-**Decision.** Use the Anthropic Messages API with `claude-haiku-5-5`. Tool definitions are passed in `tools`, and the server runs the tool-use loop (maximum 5 iterations).
+**Decision.** Use the Google Gemini REST API (`generateContent`) with `gemini-3.5-flash-lite`. Tool declarations are passed in `tools`, and the server runs the tool-use loop (maximum 5 iterations).
 
-**Consequences.** Model can be swapped by changing `MODEL` in `app.py`. Results will vary with model version, so every benchmark run records the model string. Other providers remain possible but would need new tool-calling code.
+**Consequences.** Model can be swapped by setting `GEMINI_MODEL` in environment config (`app/config.py`). Results will vary with model version, so every benchmark run records the model string. Other providers remain possible but would need new tool-calling code.
 
 ## ADR-003: Server-side identity injection for all personal data
 **Status:** Accepted. This is the central security decision.
@@ -43,7 +43,7 @@ Format: **Context**, **Decision**, **Consequences**. Status is one of Proposed, 
 
 **Context.** The control flow is one loop with one or two tools. LangChain or LlamaIndex would add abstraction without a clear benefit.
 
-**Decision.** Write the tool-use loop directly in `app.py`.
+**Decision.** Write the tool-use loop directly in `app/llm.py`.
 
 **Consequences.** Easy to read and audit, which matters for security review. Revisit if the number of tools grows beyond about ten or multi-agent flows are needed.
 
@@ -52,7 +52,7 @@ Format: **Context**, **Decision**, **Consequences**. Status is one of Proposed, 
 
 **Context.** The widget must embed in any storefront with no build step.
 
-**Decision.** `static/index.html` contains inline CSS and JavaScript and calls `POST /chat` on the same origin.
+**Decision.** Plain HTML, CSS, and JavaScript (`static/widget.js`, `static/widget.css`, `static/assistant.html`, and `static/store/`) call `POST /chat` and store endpoints on the same origin without inline scripts or styles.
 
 **Consequences.** No framework dependency. Cross-origin embedding needs a CORS policy (not yet configured; see Runbook section 7.4).
 
@@ -91,12 +91,12 @@ Format: **Context**, **Decision**, **Consequences**. Status is one of Proposed, 
 
 | Component | Responsibility | Technology (prototype / planned) |
 |---|---|---|
-| Chat widget | Collects messages, keeps last 10 turns, calls `/chat` | Vanilla JS, `static/index.html` |
-| API server | Validates requests, identifies the customer, runs the tool loop, returns reply and tool log | FastAPI, `app.py` |
+| Chat widget | Collects messages, keeps last 10 turns, calls `/chat` | Vanilla JS, `static/widget.js` & `static/assistant.html` |
+| API server | Validates requests, identifies the customer, runs the tool loop, returns reply and tool log | FastAPI, `app/main.py` |
 | Identity | Maps the request to a customer ID | Header (prototype) / session or JWT (planned) |
 | Retrieval | Finds relevant content chunks | TF-IDF (prototype) / hybrid search with pgvector (planned) |
 | Order service | Returns one customer's orders for a date range | JSON file (prototype) / order API or database (planned) |
-| LLM | Decides tool calls and writes the answer | Anthropic API, `claude-haiku-5-5` |
+| LLM | Decides tool calls and writes the answer | Google Gemini API, `gemini-3.5-flash-lite` |
 | Audit log | Records every tool call | Returned in response (prototype) / append-only store (planned) |
 
 ## 5.2 Request flow
@@ -109,7 +109,7 @@ Format: **Context**, **Decision**, **Consequences**. Status is one of Proposed, 
    |                                                        |
    | 1. Resolve customer_id from header/session  (server)   |
    | 2. Build system prompt with today's date               |
-   | 3. Call LLM with tool definitions  -------> Anthropic API
+   | 3. Call LLM with tool definitions  -------> Google Gemini API
    |                                              |
    |   <-- stop_reason == tool_use? --------------+
    |         |                                    
@@ -147,7 +147,7 @@ Format: **Context**, **Decision**, **Consequences**. Status is one of Proposed, 
         PostgreSQL  <---- Audit log  ---->  Human approval (for high-value)
                               |
                               v
-                       Anthropic API
+                      Google Gemini API
 ```
 
 ---
@@ -255,14 +255,14 @@ The `sources` array is always present in `POST /chat` responses (empty `[]` when
 | 401 | `unauthenticated` | Missing or invalid identity header or session | `{"error": "unauthenticated"}` |
 | 413 | `message_too_long` | Message exceeds the maximum length | `{"error": "message_too_long"}` |
 | 429 | `rate_limited` | Too many requests for this user or IP | `{"error": "rate_limited", "retry_after_s": 30}` |
-| 502 | `upstream_llm_error` | Anthropic API failed after retries | `{"error": "upstream_llm_error"}` |
+| 502 | `upstream_llm_error` | Gemini API failed after retries | `{"error": "upstream_llm_error"}` |
 | 500 | `internal_error` | Unexpected server error. No stack trace in the response. | `{"error": "internal_error"}` |
 
 **Fallback reply.** If the tool loop reaches 5 iterations without a final answer, the endpoint returns 200 with the reply "Sorry, I couldn't finish that. Please try again." and the tool log so far. This should become a 504 `loop_limit` error in a later version.
 
-### `GET /`
+### `GET /` and `GET /assistant`
 
-Serves the chat widget (`static/index.html`). No authentication.
+Serves the demo storefront at `/` (`static/store/products.html`) and the standalone chat widget at `/assistant` (`static/assistant.html`). No authentication.
 
 ## 7.2 Tool interface (internal, used by the LLM)
 
@@ -303,7 +303,7 @@ Audit event emitted for each tool call:
 ## 8.1 Local run (development)
 
 1. Create a virtual environment and install dependencies: `pip install -r requirements.txt`.
-2. Export the key: `export ANTHROPIC_API_KEY=...` (or copy `.env.example` to `.env` and load it).
+2. Export the key: `export GEMINI_API_KEY=...` (or copy `.env.example` to `.env` and load it).
 3. Start the server: `uvicorn app:app --reload`.
 4. Open `http://localhost:8000`.
 5. Run the benchmark in a second terminal: `python eval/run_eval.py`.
@@ -325,7 +325,7 @@ Audit event emitted for each tool call:
 
 ## 8.4 API key rotation
 
-1. Create a new key in the Anthropic console. Label it with the date.
+1. Create a new key in Google AI Studio / Google Cloud Console. Label it with the date.
 2. Store it in the secret manager under a new version. Do not paste it into chat, tickets, or code.
 3. Deploy so the service reads the new version (rolling restart).
 4. Confirm successful requests with the new key in logs (check the key label, never the key value).
@@ -339,7 +339,7 @@ Rotate immediately if a key is found in a commit, log, screenshot, or shared cha
 | Signal | Alert threshold | Action |
 |---|---|---|
 | 5xx rate | > 2% for 5 minutes | Page on-call; consider rollback |
-| `upstream_llm_error` rate | > 5% for 5 minutes | Check the Anthropic status page; enable fallback message |
+| `upstream_llm_error` rate | > 5% for 5 minutes | Check Google AI / Gemini API status; enable fallback message |
 | p95 latency | > 6 s for 10 minutes | Check LLM latency and tool loop counts |
 | Tool-loop limit hits | > 1% of requests | Review the prompt and tool descriptions |
 | Isolation check failure (synthetic probe) | Any failure | Page security owner immediately |
@@ -361,7 +361,7 @@ Rotate immediately if a key is found in a commit, log, screenshot, or shared cha
 | Symptom | Likely cause | Check |
 |---|---|---|
 | Widget says "Something went wrong" | Server not running, or CORS blocked (cross-origin) | Server log; browser console for CORS error |
-| `anthropic.AuthenticationError` | Missing or wrong `ANTHROPIC_API_KEY` | `echo $ANTHROPIC_API_KEY` length; key is valid and not revoked |
+| Upstream 401/403 from Gemini API | Missing or wrong `GEMINI_API_KEY` | Check `GEMINI_API_KEY` in environment / `.env`; key is valid and not revoked |
 | Empty orders for a valid customer | Customer ID typed differently (case or prefix) | Compare header value to keys in `data/orders.json` |
 | Wrong date for "last Monday" | Server date differs from the date in the test notes | Check the server's system date |
 | `ModuleNotFoundError: sklearn` | Dependencies not installed | `pip install -r requirements.txt` |
@@ -443,12 +443,12 @@ This is a **prototype with synthetic data**. It holds no real customer records a
 
 | Data | Source | Stored where | Sent to | Retention (prototype) | Retention (target) |
 |---|---|---|---|---|---|
-| User message | Browser | Not stored | Anthropic API (within request) | None on server | Defined by policy; see open questions |
-| Chat history (last 10 turns) | Browser memory | Browser only | Server, then Anthropic API | Until page reload | Same as user message |
+| User message | Browser | Not stored | Google Gemini API (within request) | None on server | Defined by policy; see open questions |
+| Chat history (last 10 turns) | Browser memory | Browser only | Server, then Google Gemini API | Until page reload | Same as user message |
 | Customer ID | Header | Not stored | Used for data lookup only | None | From session |
-| Order records | JSON file | Repository | Tool result to Anthropic API | Permanent (synthetic) | Per store retention policy |
+| Order records | JSON file | Repository | Tool result to Google Gemini API | Permanent (synthetic) | Per store retention policy |
 | Tool audit log | Server response | Not stored | Client receives it | None | Retained per policy in audit store |
-| API key | Environment variable | Local shell | Anthropic API (header) | Local only | Secret manager |
+| API key | Environment variable | Local shell | Google Gemini API (header) | Local only | Secret manager |
 
 **Important:** tool results containing order data are sent to the LLM provider. Before any real customer data is used, the store and legal review must confirm this is permitted under its privacy terms and the provider's data-processing terms, and decide whether personal fields can be removed before sending.
 

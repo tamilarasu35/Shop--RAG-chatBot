@@ -151,15 +151,15 @@ Format: **As a** [user], **I want** [capability], **so that** [benefit].
 
 - **Synthetic data only.** Orders and policies are invented for the prototype. Results describe the design's behavior, not any real store.
 - **Single-process prototype.** No horizontal scaling, no queue, no persistence beyond the JSON files.
-- **Model dependency.** Behavior depends on the LLM provider and model version (`claude-haiku-5-5`). Results can change when the model changes.
+- **Model dependency.** Behavior depends on the LLM provider and model version (`gemini-3.5-flash-lite`). Results can change when the model changes.
 - **Budget and time.** Research timeline is limited, so the MVP covers one model and one storefront.
 
 ## 3.2 Dependencies
 
 | Dependency | Used for | Owner / risk |
 |---|---|---|
-| Anthropic API | LLM responses and tool calling | External. Outage or rate limit stops answers. Key management needed. |
-| Python packages (FastAPI, anthropic, scikit-learn, uvicorn) | Backend and retrieval | Low risk. Pin versions before release. |
+| Google Gemini API | LLM responses and tool calling | External. Outage or rate limit stops answers. Key management needed. |
+| Python packages (FastAPI, scikit-learn, uvicorn) | Backend and retrieval | Low risk. Pin versions before release. |
 | Real order API (future) | Order data | Not available yet. Mock used. |
 
 ## 3.3 Risk register

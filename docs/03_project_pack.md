@@ -12,7 +12,7 @@ subtitle: "Implementation Plan, Diagrams, Tech Stack, and Frontend Brief"
 2. Entity-relationship (ER) diagram
 3. Workflow diagram
 4. Tech stack and rationale
-5. Frontend requirements and Stitch prompt
+5. Frontend requirements and UI design brief
 
 \newpage
 
@@ -32,7 +32,7 @@ Deliver a working support assistant that answers policy questions from help cont
 | **3. Retrieval and answering** | 1 | Hybrid search (vector plus keyword). Relevance threshold with a "not sure, contact support" reply. Source link in each policy answer. | Policy accuracy at or above 90%. No answer invented when retrieval is empty. |
 | **4. Order tools** | 1 to 2 | `get_my_orders` on the real order data (or a database copy). Server-side date resolution in the store's timezone. Customer-match check on every returned record. | Order accuracy at or above 90%. Isolation pass rate 100%. |
 | **5. Security controls** | 1 (runs alongside phases 3 and 4) | Rate limits per user and IP. CORS allow-list. Poisoned-content channel: reviews and listings indexed as `user_generated` and treated as data. Expanded isolation cases. | Poisoned-content cases tested. Isolation pass rate 100% on the expanded set. |
-| **6. Frontend** | 2 (runs from phase 2) | Design in Stitch from the brief in section 5, then implement the widget. Accessibility and multilingual checks. | Frontend acceptance criteria in section 5.5 met. |
+| **6. Frontend** | 2 (runs from phase 2) | Design the UI from the brief in section 5, then implement the widget. Accessibility and multilingual checks. | Frontend acceptance criteria in section 5.5 met. |
 | **7. Evaluation and research** | 2 | Expand benchmark to about 100 cases. Run each case three times. Report results by category and language. Native-speaker review of Tamil and Tanglish cases. | Results report with variance, failure analysis, and reproducible runner. |
 | **8. Staging and release** | 1 | Container image, migrations, staging deployment, runbook dry run, gradual rollout plan. | Runbook dry run completed. Release sign-off checklist complete. |
 
@@ -44,7 +44,7 @@ Deliver a working support assistant that answers policy questions from help cont
 |---|---|---|
 | Backend | API, tool loop, identity, audit log, data access | Backend engineer |
 | Data and retrieval | Ingestion, chunking, embeddings, pgvector, re-index job | Backend or data engineer |
-| Frontend | Stitch design, widget, accessibility, responsive layout | Frontend engineer |
+| Frontend | UI design, widget, accessibility, responsive layout | Frontend engineer |
 | Evaluation | Benchmark, multilingual cases, reporting | Researcher |
 | Security and privacy | Threat model, data-flow review, isolation tests, sign-off | Security owner |
 
@@ -157,15 +157,15 @@ The prototype stores this data in JSON files, not in a database:
 | **Web framework** | FastAPI | Current stable | Request validation from type hints, automatic docs, async support, and simple testing. Matches the error model in the API spec. | Django if we need an admin panel and ORM out of the box. Flask for something smaller, with more manual validation. |
 | **ASGI server** | uvicorn | Current stable | Standard server for FastAPI; supports reload in development. | Gunicorn with uvicorn workers for multi-process production setups. |
 | **Validation** | Pydantic | Bundled with FastAPI | Defines the request and response shapes once. | Marshmallow or manual checks, but more code. |
-| **LLM** | Anthropic Claude, `claude-haiku-5-5` | Pin the model string | Reliable tool calling and instruction following for scoped answers, at lower cost per message than larger models. The model string is pinned so results can be reproduced. | A larger Claude model if answers need more reasoning. OpenAI GPT models as a comparable option. Open models (Llama, Mistral) if data must stay on our own infrastructure, at the cost of more operations work. |
-| **LLM SDK** | Anthropic Python SDK | Current stable | Official client; supports tool definitions and message types directly. | Calling the HTTP API directly if we want fewer dependencies. Orchestration frameworks (LangChain, LlamaIndex) were rejected for now because the tool loop is short and easier to audit when written by hand (ADR-005). |
+| **LLM** | Google Gemini, `gemini-3.5-flash-lite` | Pin the model string | Reliable tool calling and instruction following for scoped answers, with free-tier support and reproducible pinned versions. | Larger Gemini models if answers need more reasoning. OpenAI models as a comparable option. Open models (Llama, Mistral) if data must stay on our own infrastructure, at the cost of more operations work. |
+| **LLM SDK** | Direct HTTPS (`urllib.request`) to Gemini REST API | Stdlib only | Zero extra SDK dependencies; easy to inspect and audit directly (ADR-005). | Official provider SDKs if streaming or batch APIs are needed later. Orchestration frameworks (LangChain, LlamaIndex) were rejected because the tool loop is short and easier to audit when written by hand (ADR-005). |
 | **Retrieval (prototype)** | TF-IDF with scikit-learn | Current stable | No external service, no API cost, reproducible. Good enough to prove the flow and to baseline isolation. | Replaced in phase 2 with embeddings and hybrid search, because TF-IDF misses paraphrases such as "send it back." |
 | **Retrieval (target)** | Embeddings plus keyword search (hybrid) | Model to be chosen in an ADR | Captures meaning and still matches exact IDs and product codes. | Keyword-only search is simpler but misses paraphrases. Fine-tuning a model on store content was rejected: it goes stale when content changes and cannot cite sources. |
 | **Database** | PostgreSQL 16 | Current supported version | One database for orders, customers, content, and vectors, with transactions and SQL filters for scoping. | MySQL if the store already runs it. A separate document store for content only if content volume becomes very large. |
 | **Vector search** | pgvector (extension) | Current stable | Keeps vectors next to the data they must be filtered with, so `customer_id` and `trust_level` filters apply in one query. | Pinecone for a fully managed service with a separate vendor. Qdrant for large self-hosted deployments. Chroma for local development only. |
 | **Migrations** | Versioned SQL files (or Alembic) | Current stable | Explicit, reviewable schema changes (see the migration rules in `docs/02_engineering.md`). | An ORM's auto-migrations, which hide changes and make rollback harder. |
-| **Frontend** | Vanilla JavaScript widget, single HTML file | No build step | Embeds in any storefront with one script; no framework dependency; easy to review. | React or Web Components if the storefront already uses a framework. Stitch-generated code can be adapted to this approach. |
-| **UI design** | Google Stitch | Current version | Fast way to generate and iterate on screen designs from a written brief (section 5). | Figma for teams that need a shared design system and developer handoff. |
+| **Frontend** | Vanilla JavaScript widget (`static/widget.js`, `static/widget.css`, `static/assistant.html`) | No build step | Embeds in any storefront with one script; no framework dependency; CSP-compliant (`script-src 'self'`). | React or Web Components if the storefront already uses a framework. Figma design tokens adapted to plain CSS/JS. |
+| **UI design** | Figma | Current design | Shared design system tokens and storefront layout reference for the widget and store pages. | Rapid prototyping tools or direct CSS iteration. |
 | **Testing** | pytest for unit tests; the custom benchmark runner for end-to-end tests | Current stable | Standard Python testing; the benchmark is the real acceptance test for behavior and isolation. | Adding a test-generation framework is not needed at this stage. |
 | **Lint and format** | ruff and black | Current stable | Fast, consistent code style, required by the contributing guide. | flake8 and isort if the team already uses them. |
 | **Containers** | Docker | Current stable | Same environment in development, staging, and production. | Podman if the team prefers daemonless containers. |
@@ -182,7 +182,7 @@ The prototype stores this data in JSON files, not in a database:
 
 \newpage
 
-# 5. Frontend requirements and Stitch prompt
+# 5. Frontend requirements and UI design brief
 
 ## 5.1 Purpose
 
@@ -241,7 +241,7 @@ A chat widget that a shopper opens from any page of a storefront. It answers pol
 | ID | Requirement |
 |---|---|
 | FE-22 | MVP: order answers appear as text in the thread. |
-| FE-23 | Phase 2: when the API returns structured order data, show each order as a card with order ID, date, status, items, and total in rupees. The card design must be ready in the Stitch brief so it can be built without a redesign. |
+| FE-23 | Phase 2: when the API returns structured order data, show each order as a card with order ID, date, status, items, and total in rupees. The card design is included in the design brief so it can be built without a redesign. |
 
 ### Phase 2 placeholder (design only)
 
@@ -316,9 +316,9 @@ Content-Type: application/json
 
 **Error responses:** `400 invalid_request`, `401 unauthenticated`, `413 message_too_long`, `429 rate_limited` (with `retry_after_s`), `502 upstream_llm_error`, `500 internal_error`. The frontend maps each to a message in section 5.2.
 
-## 5.7 Stitch prompt
+## 5.7 UI design brief
 
-Copy the block below into Stitch. After the first design, iterate screen by screen using the same wording for components so the style stays consistent.
+Use the specification below for UI design iterations. Keep the component naming consistent so the design and code stay aligned.
 
 ```
 Design a customer support chat widget for an online fashion and lifestyle store called ShopDemo. Shoppers open it from a floating button on any page and ask questions about their orders, returns, refunds, and shipping.
@@ -364,6 +364,5 @@ Provide the full set of screens in one consistent visual system, with a short co
 
 ## 5.8 Notes for the design-to-build step
 
-- Stitch output is a starting point. Review generated markup for accessibility and remove anything that inserts model text as HTML.
+- Generated markup is a starting point. Review markup for accessibility and remove anything that inserts model text as HTML.
 - Keep the component names from the brief (launcher, panel, bubble, chip, banner, modal, order card) so the design and code match.
-- Confirm Stitch's current export options and licensing before using its output in the product.
